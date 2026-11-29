@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
+  CreditCard,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
@@ -25,7 +26,7 @@ import { apiClient } from "@/services/api-client";
 
 const navigation: {
   label: string;
-  to: "/" | "/orders" | "/branches" | "/employees" | "/services";
+  to: "/" | "/orders" | "/branches" | "/employees" | "/services" | "/payments";
   icon: LucideIcon;
   count?: string;
 }[] = [
@@ -33,6 +34,7 @@ const navigation: {
   { label: "Orders", to: "/orders", icon: Shirt, count: "18" },
   { label: "Branches", to: "/branches", icon: Store },
   { label: "Services", to: "/services", icon: PackageCheck },
+  { label: "Payments", to: "/payments", icon: CreditCard },
   { label: "Team", to: "/employees", icon: UsersRound },
 ] as const;
 
@@ -138,7 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     role === "owner" || role === "admin"
       ? true
       : role === "manager"
-        ? item.to === "/" || item.to === "/orders"
+        ? item.to === "/" || item.to === "/orders" || item.to === "/payments"
         : role === "staff"
           ? item.to === "/orders"
           : false,
@@ -311,8 +313,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav
             className={cn(
               "fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur lg:hidden",
-              roleNavigation.length >= 5
-                ? "grid-cols-5"
+              roleNavigation.length >= 6
+                ? "grid-cols-6"
+                : roleNavigation.length === 5
+                  ? "grid-cols-5"
                 : roleNavigation.length === 4
                   ? "grid-cols-4"
                   : roleNavigation.length === 3
