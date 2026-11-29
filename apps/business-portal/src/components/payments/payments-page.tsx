@@ -14,7 +14,7 @@ import { toast } from "sonner";
 type Business = { id: string; name: string };
 type Branch = { id: string; name: string; status: "active" | "inactive" };
 type OrderStatus = "pending" | "processing" | "ready" | "collected" | "delivered" | "cancelled";
-type Order = {
+type OutstandingOrder = {
   id: string;
   order_number: string;
   branch_id: string;
@@ -22,6 +22,13 @@ type Order = {
   customer_phone: string;
   status: OrderStatus;
   total_amount: number | string;
+  paid_amount: number | string;
+  outstanding_amount: number | string;
+};
+type PaymentSummary = {
+  total_collected: number | string;
+  total_outstanding: number | string;
+  outstanding_orders: OutstandingOrder[];
 };
 type Payment = {
   id: string;
@@ -33,13 +40,13 @@ type Payment = {
   reference: string | null;
   status: "pending" | "completed" | "failed" | "refunded";
   paid_at: string;
+  order_number: string | null;
+  order_customer_name: string | null;
 };
-type ListResponse<T> = { success: boolean; [key: string]: unknown } & T;
 type PaymentListResponse = {
   payments: Payment[];
   pagination: { total_records: number; total_pages: number };
 };
-type OrderListResponse = { orders: Order[] };
 
 const methodLabels: Record<Payment["method"], string> = {
   cash: "Cash",
@@ -55,8 +62,8 @@ const dateTime = (value: string) =>
 export function PaymentsPage() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [summary, setSummary] = useState<PaymentSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -75,19 +82,19 @@ export function PaymentsPage() {
       if (!currentBusiness) {
         setBusiness(null);
         setBranches([]);
-        setOrders([]);
         setPayments([]);
+        setSummary(null);
         return;
       }
       setBusiness(currentBusiness);
-      const [branchResponse, orderResponse, paymentResponse] = await Promise.all([
+      const [branchResponse, paymentResponse, summaryResponse] = await Promise.all([
         apiClient.get<{ branches: Branch[] }>(`/v1/businesses/${currentBusiness.id}/branches`),
-        apiClient.get<OrderListResponse>(`/v1/businesses/${currentBusiness.id}/orders?page=1&limit=100`),
         apiClient.get<PaymentListResponse>(`/v1/businesses/${currentBusiness.id}/payments?page=1&limit=100`),
+        apiClient.get<{ summary: PaymentSummary }>(`/v1/businesses/${currentBusiness.id}/payments/summary`),
       ]);
       setBranches((branchResponse.branches ?? []).filter((branch) => branch.status === "active"));
-      setOrders(orderResponse.orders ?? []);
       setPayments(paymentResponse.payments ?? []);
+      setSummary(summaryResponse.summary);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to load payments.");
     } finally {
@@ -97,54 +104,31 @@ export function PaymentsPage() {
 
   useEffect(() => { void loadPayments(); }, []);
 
-  const collectedByOrder = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const payment of payments) {
-      if (payment.status === "completed" && payment.order_id) {
-        totals.set(payment.order_id, (totals.get(payment.order_id) ?? 0) + Number(payment.amount));
-      }
-    }
-    return totals;
-  }, [payments]);
-
-  const outstandingOrders = useMemo(() => orders.filter((order) => {
-    if (order.status === "cancelled") return false;
-    return Number(order.total_amount) - (collectedByOrder.get(order.id) ?? 0) > 0.009;
-  }), [orders, collectedByOrder]);
-
-  const totalCollected = payments
-    .filter((payment) => payment.status === "completed")
-    .reduce((sum, payment) => sum + Number(payment.amount), 0);
-  const totalOutstanding = outstandingOrders.reduce(
-    (sum, order) => sum + Math.max(Number(order.total_amount) - (collectedByOrder.get(order.id) ?? 0), 0),
-    0,
-  );
+  const outstandingOrders = summary?.outstanding_orders ?? [];
+  const totalCollected = Number(summary?.total_collected ?? 0);
+  const totalOutstanding = Number(summary?.total_outstanding ?? 0);
 
   const filteredPayments = useMemo(() => payments.filter((payment) => {
-    const order = orders.find((item) => item.id === payment.order_id);
     const branchName = branches.find((branch) => branch.id === payment.branch_id)?.name ?? "";
     const haystack = [
       payment.customer_name ?? "",
+      payment.order_customer_name ?? "",
       payment.reference ?? "",
-      order?.order_number ?? "",
+      payment.order_number ?? "",
       methodLabels[payment.method],
       branchName,
     ].join(" ").toLowerCase();
     return haystack.includes(query.toLowerCase()) &&
       (branchFilter === "all" || payment.branch_id === branchFilter);
-  }), [payments, orders, branches, query, branchFilter]);
+  }), [payments, branches, query, branchFilter]);
 
   const selectedOrder = outstandingOrders.find((order) => order.id === orderId);
-  const selectedBalance = selectedOrder
-    ? Math.max(Number(selectedOrder.total_amount) - (collectedByOrder.get(selectedOrder.id) ?? 0), 0)
-    : 0;
+  const selectedBalance = selectedOrder ? Number(selectedOrder.outstanding_amount) : 0;
 
   function openRecordDialog() {
     const firstOrder = outstandingOrders[0];
     setOrderId(firstOrder?.id ?? "");
-    setAmount(firstOrder
-      ? String(Math.max(Number(firstOrder.total_amount) - (collectedByOrder.get(firstOrder.id) ?? 0), 0))
-      : "");
+    setAmount(firstOrder ? String(Number(firstOrder.outstanding_amount)) : "");
     setMethod("mpesa");
     setReference("");
     setDialogOpen(true);
@@ -153,9 +137,7 @@ export function PaymentsPage() {
   function changeOrder(nextOrderId: string) {
     setOrderId(nextOrderId);
     const nextOrder = outstandingOrders.find((order) => order.id === nextOrderId);
-    setAmount(nextOrder
-      ? String(Math.max(Number(nextOrder.total_amount) - (collectedByOrder.get(nextOrder.id) ?? 0), 0))
-      : "");
+    setAmount(nextOrder ? String(Number(nextOrder.outstanding_amount)) : "");
   }
 
   async function recordPayment(event: FormEvent<HTMLFormElement>) {
@@ -181,9 +163,9 @@ export function PaymentsPage() {
           reference: reference.trim() || null,
         },
       );
-      setPayments((current) => [response.payment, ...current]);
       setDialogOpen(false);
       toast.success(`Payment of ${formatKES(parsedAmount)} recorded.`);
+      await loadPayments();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to record payment.");
     } finally {
@@ -215,7 +197,7 @@ export function PaymentsPage() {
             <span className="grid size-8 place-items-center rounded-md bg-secondary text-primary"><Wallet className="size-4" /></span>
           </div>
           <p className="mt-3 text-2xl font-semibold tabular-nums">{loading ? "—" : formatKES(totalCollected)}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">Completed payments in the latest 100 records</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">All completed payments in your accessible branches</p>
         </section>
         <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between">
@@ -223,7 +205,7 @@ export function PaymentsPage() {
             <span className="grid size-8 place-items-center rounded-md bg-secondary text-primary"><CreditCard className="size-4" /></span>
           </div>
           <p className="mt-3 text-2xl font-semibold tabular-nums">{loading ? "—" : formatKES(totalOutstanding)}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">{outstandingOrders.length} orders with a balance in the latest 100 orders</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">{outstandingOrders.length} orders with an outstanding balance</p>
         </section>
       </div>
 
@@ -258,10 +240,9 @@ export function PaymentsPage() {
                 <th className="px-5 py-3">Date</th><th className="px-3 py-3">Order / Customer</th><th className="px-3 py-3">Branch</th><th className="px-3 py-3">Method / Reference</th><th className="px-3 py-3">Status</th><th className="px-5 py-3 text-right">Amount</th>
               </tr></thead>
               <tbody>{filteredPayments.map((payment) => {
-                const order = orders.find((item) => item.id === payment.order_id);
                 return <tr key={payment.id} className="border-b border-border last:border-0 hover:bg-muted/30">
                   <td className="whitespace-nowrap px-5 py-4 text-xs text-muted-foreground">{dateTime(payment.paid_at)}</td>
-                  <td className="px-3 py-4"><p className="text-xs font-semibold">{order?.order_number ?? "Unlinked payment"}</p><p className="mt-1 text-[11px] text-muted-foreground">{payment.customer_name ?? order?.customer_name ?? "—"}</p></td>
+                  <td className="px-3 py-4"><p className="text-xs font-semibold">{payment.order_number ?? "Unlinked payment"}</p><p className="mt-1 text-[11px] text-muted-foreground">{payment.customer_name ?? payment.order_customer_name ?? "—"}</p></td>
                   <td className="px-3 py-4 text-xs text-muted-foreground">{branches.find((branch) => branch.id === payment.branch_id)?.name ?? "—"}</td>
                   <td className="px-3 py-4"><p className="text-xs font-medium">{methodLabels[payment.method]}</p><p className="mt-1 text-[11px] text-muted-foreground">{payment.reference || "No reference"}</p></td>
                   <td className="px-3 py-4"><span className="rounded-full border border-success/20 bg-success/10 px-2.5 py-1 text-[10px] font-semibold text-success">{payment.status}</span></td>
@@ -284,14 +265,13 @@ export function PaymentsPage() {
             <label className="block space-y-1.5 text-xs font-medium">Order
               <select required value={orderId} onChange={(event) => changeOrder(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
                 {outstandingOrders.map((order) => {
-                  const balance = Number(order.total_amount) - (collectedByOrder.get(order.id) ?? 0);
-                  return <option key={order.id} value={order.id}>{order.order_number} · {order.customer_name} · Due {formatKES(balance)}</option>;
+                  return <option key={order.id} value={order.id}>{order.order_number} · {order.customer_name} · Due {formatKES(Number(order.outstanding_amount))}</option>;
                 })}
               </select>
             </label>
             {selectedOrder && <div className="rounded-md bg-muted/40 px-3 py-2.5 text-xs">
               <div className="flex justify-between text-muted-foreground"><span>Order total</span><span>{formatKES(Number(selectedOrder.total_amount))}</span></div>
-              <div className="mt-1 flex justify-between text-muted-foreground"><span>Already paid</span><span>{formatKES(collectedByOrder.get(selectedOrder.id) ?? 0)}</span></div>
+              <div className="mt-1 flex justify-between text-muted-foreground"><span>Already paid</span><span>{formatKES(Number(selectedOrder.paid_amount))}</span></div>
               <div className="mt-2 flex justify-between border-t border-border pt-2 font-semibold"><span>Outstanding</span><span>{formatKES(selectedBalance)}</span></div>
             </div>}
             <label className="block space-y-1.5 text-xs font-medium">Amount (KES)
