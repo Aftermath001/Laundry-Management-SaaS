@@ -62,6 +62,14 @@ begin
       using errcode = '22023';
   end if;
 
+  if p_amount > 100000000 then
+    raise exception 'Payment amount exceeds the allowed limit' using errcode = '22023';
+  end if;
+
+  if normalized_reference is not null and length(normalized_reference) > 120 then
+    raise exception 'Payment reference must not exceed 120 characters' using errcode = '22023';
+  end if;
+
   if normalized_method not in ('cash', 'mpesa', 'card', 'bank_transfer', 'other') then
     raise exception 'Unsupported payment method' using errcode = '22023';
   end if;
