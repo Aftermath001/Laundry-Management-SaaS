@@ -154,7 +154,7 @@ export function PaymentsPage() {
     }
     setSaving(true);
     try {
-      await apiClient.post<{ payment: Payment }>(
+      await apiClient.post<{ success: boolean }>(
         `/v1/businesses/${business.id}/payments`,
         {
           order_id: selectedOrder.id,
