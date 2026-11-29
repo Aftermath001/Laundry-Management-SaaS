@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CalendarDays, Check, ChevronDown, ClipboardList, Download, Eye, Loader2,
-  Plus, Printer, Search, Shirt, SlidersHorizontal, Pencil, Trash2, X,
+  Plus, Printer, Search, Shirt, SlidersHorizontal, Pencil, Trash2,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { AvatarInitials, EmptyState, OrderStatusBadge, PageHeading } from "@/components/shared";
