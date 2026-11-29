@@ -23,7 +23,7 @@ type Business = {
   name: string;
 };
 
-type ServiceUnit = "item" | "kg" | "load" | "pair";
+type ServiceUnit = "item" | "kg" | "load" | "pair" | "set" | "seat" | "sq_ft";
 
 type Service = {
   id: string;
@@ -91,8 +91,8 @@ const recommendedServices: { name: string; category: (typeof categories)[number]
   { name: "Trouser Dry Cleaning", category: "Dry Cleaning", description: "Professional cleaning for trousers and jeans.", unit: "item", unit_price: 400 },
   { name: "Dress Dry Cleaning", category: "Dry Cleaning", description: "Professional cleaning for dresses.", unit: "item", unit_price: 500 },
   { name: "Blazer / Jacket Dry Cleaning", category: "Dry Cleaning", description: "Specialist cleaning for blazers and jackets.", unit: "item", unit_price: 600 },
-  { name: "Two-Piece Suit Dry Cleaning", category: "Dry Cleaning", description: "Professional dry cleaning for a two-piece suit.", unit: "item", unit_price: 900 },
-  { name: "Three-Piece Suit Dry Cleaning", category: "Dry Cleaning", description: "Professional dry cleaning for a three-piece suit.", unit: "item", unit_price: 1100 },
+  { name: "Two-Piece Suit Dry Cleaning", category: "Dry Cleaning", description: "Professional dry cleaning for a two-piece suit.", unit: "set", unit_price: 900 },
+  { name: "Three-Piece Suit Dry Cleaning", category: "Dry Cleaning", description: "Professional dry cleaning for a three-piece suit.", unit: "set", unit_price: 1100 },
   { name: "Duvet 4×6", category: "Bedding & Linen", description: "Cleaning for a standard 4×6 duvet.", unit: "item", unit_price: 500 },
   { name: "Duvet 5×6", category: "Bedding & Linen", description: "Cleaning for a 5×6 duvet.", unit: "item", unit_price: 600 },
   { name: "Duvet 6×6", category: "Bedding & Linen", description: "Cleaning for a 6×6 duvet.", unit: "item", unit_price: 800 },
@@ -102,8 +102,8 @@ const recommendedServices: { name: string; category: (typeof categories)[number]
   { name: "Curtain Cleaning", category: "Curtains", description: "Wash and finish curtains; charged by weight.", unit: "kg", unit_price: 300 },
   { name: "Sneaker Cleaning", category: "Footwear", description: "Deep cleaning and deodorising for sneakers.", unit: "pair", unit_price: 500 },
   { name: "Shoe Cleaning", category: "Footwear", description: "Cleaning and polishing of shoes.", unit: "pair", unit_price: 400 },
-  { name: "Carpet Cleaning", category: "Home & Upholstery", description: "Carpet cleaning; confirm size and final quote at intake.", unit: "item", unit_price: 1000 },
-  { name: "Sofa / Upholstery Cleaning", category: "Home & Upholstery", description: "Upholstery cleaning; confirm number of seats and final quote.", unit: "load", unit_price: 1000 },
+  { name: "Carpet Cleaning", category: "Home & Upholstery", description: "Carpet cleaning charged by measured square footage.", unit: "sq_ft", unit_price: 50 },
+  { name: "Sofa / Upholstery Cleaning", category: "Home & Upholstery", description: "Upholstery cleaning charged per seat.", unit: "seat", unit_price: 600 },
 ];
 
 const formatPrice = (value: number) => currency.format(value);
@@ -113,6 +113,9 @@ const unitLabels: Record<ServiceUnit, string> = {
   kg: "per kg",
   load: "per load",
   pair: "per pair",
+  set: "per set",
+  seat: "per seat",
+  sq_ft: "per sq. ft.",
 };
 
 export function ServicesPage() {
@@ -529,6 +532,9 @@ export function ServicesPage() {
                   <option value="kg">Per kg</option>
                   <option value="load">Per load</option>
                   <option value="pair">Per pair</option>
+                  <option value="set">Per set</option>
+                  <option value="seat">Per seat</option>
+                  <option value="sq_ft">Per sq. ft.</option>
                 </select>
               </label>
               <label className="block space-y-1.5 text-xs font-medium">
