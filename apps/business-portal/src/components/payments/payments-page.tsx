@@ -154,7 +154,7 @@ export function PaymentsPage() {
     }
     setSaving(true);
     try {
-      const response = await apiClient.post<{ payment: Payment }>(
+      await apiClient.post<{ payment: Payment }>(
         `/v1/businesses/${business.id}/payments`,
         {
           order_id: selectedOrder.id,
@@ -245,7 +245,7 @@ export function PaymentsPage() {
                   <td className="px-3 py-4"><p className="text-xs font-semibold">{payment.order_number ?? "Unlinked payment"}</p><p className="mt-1 text-[11px] text-muted-foreground">{payment.customer_name ?? payment.order_customer_name ?? "—"}</p></td>
                   <td className="px-3 py-4 text-xs text-muted-foreground">{branches.find((branch) => branch.id === payment.branch_id)?.name ?? "—"}</td>
                   <td className="px-3 py-4"><p className="text-xs font-medium">{methodLabels[payment.method]}</p><p className="mt-1 text-[11px] text-muted-foreground">{payment.reference || "No reference"}</p></td>
-                  <td className="px-3 py-4"><span className="rounded-full border border-success/20 bg-success/10 px-2.5 py-1 text-[10px] font-semibold text-success">{payment.status}</span></td>
+                  <td className="px-3 py-4"><span className={payment.status === "completed" ? "rounded-full border border-success/20 bg-success/10 px-2.5 py-1 text-[10px] font-semibold text-success" : "rounded-full border border-border bg-muted px-2.5 py-1 text-[10px] font-semibold text-muted-foreground"}>{payment.status}</span></td>
                   <td className="whitespace-nowrap px-5 py-4 text-right text-xs font-semibold tabular-nums">{formatKES(Number(payment.amount))}</td>
                 </tr>;
               })}</tbody>
