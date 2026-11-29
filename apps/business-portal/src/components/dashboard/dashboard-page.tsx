@@ -449,7 +449,7 @@ export function DashboardPage() {
           <section className="rounded-lg border border-border bg-card p-4 shadow-[0_1px_2px_0_var(--color-border)] sm:p-5">
             <div className="mb-4 flex items-center justify-between">
               <SectionTitle title="Recent transactions" />
-              <Link to="/orders" className="text-xs font-semibold text-primary">
+              <Link to="/payments" className="text-xs font-semibold text-primary">
                 View all
               </Link>
             </div>
