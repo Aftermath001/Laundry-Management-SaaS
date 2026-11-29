@@ -157,7 +157,7 @@ export function ServicesPage() {
   const filteredServices = useMemo(
     () =>
       services.filter((service) => {
-        const matchesQuery = `${service.name} ${service.description ?? ""}`
+        const matchesQuery = `${service.name} ${service.category} ${service.description ?? ""}`
           .toLowerCase()
           .includes(query.toLowerCase());
         const matchesFilter =
