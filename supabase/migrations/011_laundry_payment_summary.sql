@@ -56,6 +56,7 @@ begin
     left join public.laundry_payments p
       on p.order_id = o.id
      and p.business_id = o.business_id
+     and public.can_access_branch(p_business_id, p.branch_id)
     where o.business_id = p_business_id
       and o.status <> 'cancelled'
       and public.can_access_branch(p_business_id, o.branch_id)
