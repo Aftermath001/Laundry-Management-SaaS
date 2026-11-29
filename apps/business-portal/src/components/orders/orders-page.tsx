@@ -390,14 +390,10 @@ export function OrdersPage() {
                 {filtered.map((order) => (
                   <tr key={order.id} className="border-b border-border last:border-0 hover:bg-muted/30">
                     <td className="whitespace-nowrap px-5 py-3.5 text-xs font-semibold text-primary">{order.order_number}</td>
-                    <td className="px-3 py-3.5 align-top">
-                      <select aria-label={`Update status for ${order.order_number}`} value={order.status}
-                        disabled={updatingOrderId === order.id}
-                        onChange={(event) => void updateStatus(order, event.target.value as ApiStatus)}
-                        className="h-8 w-[150px] max-w-full cursor-pointer rounded-md border border-input bg-background px-2 text-[11px] font-medium outline-none focus:ring-2 focus:ring-ring disabled:opacity-50">
-                        {statusOptions.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
-                      </select>
-                    </td>
+                    <td className="px-3 py-3.5"><div className="flex items-center gap-2.5">
+                      <AvatarInitials name={order.customer_name} initials={initials(order.customer_name)} className="size-8 text-[9px]" />
+                      <div><p className="whitespace-nowrap text-xs font-medium">{order.customer_name}</p><p className="text-[10px] text-muted-foreground">{order.customer_phone}</p></div>
+                    </div></td>
                     <td className="max-w-[320px] px-3 py-3.5 align-top">
                       <div className="flex max-w-[300px] flex-col gap-1.5">
                         {order.items.length ? order.items.map((item) => (
@@ -412,14 +408,13 @@ export function OrdersPage() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{branches.find((branch) => branch.id === order.branch_id)?.name ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{dateTime(order.due_at)}</td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-3.5 align-top">
                       <select aria-label={`Update status for ${order.order_number}`} value={order.status}
                         disabled={updatingOrderId === order.id}
                         onChange={(event) => void updateStatus(order, event.target.value as ApiStatus)}
-                        className="max-w-[155px] cursor-pointer appearance-none bg-transparent text-xs outline-none disabled:opacity-50">
+                        className="h-8 w-[150px] max-w-full cursor-pointer rounded-md border border-input bg-background px-2 text-[11px] font-medium outline-none focus:ring-2 focus:ring-ring disabled:opacity-50">
                         {statusOptions.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
                       </select>
-                      <div className="mt-1"><OrderStatusBadge status={statusLabel(order.status)} /></div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-right text-xs font-semibold">{formatKES(Number(order.total_amount))}</td>
                     <td className="px-5 py-3.5 text-right"><Button variant="ghost" size="icon" aria-label={`View details for ${order.order_number}`}
