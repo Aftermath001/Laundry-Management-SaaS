@@ -10,9 +10,14 @@ const serviceParamsSchema = businessParamsSchema.extend({
 });
 
 const serviceUnitSchema = z.enum(["item", "kg", "load", "pair"]);
+const serviceCategorySchema = z.enum([
+  "General Laundry", "Dry Cleaning", "Bedding & Linen", "Curtains",
+  "Footwear", "Home & Upholstery", "Commercial Laundry", "Special Care",
+]);
 
 const createServiceSchema = z.object({
   name: z.string().trim().min(2).max(100),
+  category: serviceCategorySchema.optional().default("General Laundry"),
   description: z.string().trim().max(500).nullable().optional(),
   unit: serviceUnitSchema.optional().default("item"),
   unit_price: z.number().finite().min(0),
@@ -21,6 +26,7 @@ const createServiceSchema = z.object({
 const updateServiceSchema = z
   .object({
     name: z.string().trim().min(2).max(100),
+    category: serviceCategorySchema,
     description: z.string().trim().max(500).nullable(),
     unit: serviceUnitSchema,
     unit_price: z.number().finite().min(0),
