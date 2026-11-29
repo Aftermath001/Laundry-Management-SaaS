@@ -432,7 +432,7 @@ export function OrdersPage() {
             <div className="grid grid-cols-[1fr_110px] gap-3">
               <label className="block space-y-1.5 text-xs font-medium">Service
                 <select required value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                  {services.map((service) => <option key={service.id} value={service.id}>{service.name} ({formatKES(service.unit_price)}/{service.unit})</option>)}
+                  {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} ({formatKES(service.unit_price)}/{service.unit})</option>)}
                 </select>
               </label>
               <label className="block space-y-1.5 text-xs font-medium">Quantity
@@ -534,7 +534,7 @@ export function OrdersPage() {
                     <label className="min-w-0 space-y-1.5 text-xs font-medium">Service
                       <select required value={item.service_id} onChange={(event) => updateEditItem(index, "service_id", event.target.value)} className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs">
                         <option value="">Select service</option>
-                        {services.map((service) => <option key={service.id} value={service.id}>{service.name} · {formatKES(service.unit_price)}/{service.unit}</option>)}
+                        {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} · {formatKES(service.unit_price)}/{service.unit}</option>)}
                       </select>
                     </label>
                     <label className="space-y-1.5 text-xs font-medium">Quantity
