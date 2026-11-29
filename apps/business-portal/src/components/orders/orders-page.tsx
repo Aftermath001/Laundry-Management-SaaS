@@ -162,7 +162,7 @@ export function OrdersPage() {
       (branchFilter === "all" || order.branch_id === branchFilter);
   }), [orders, branches, query, statusFilter, branchFilter]);
 
-  const activeCount = orders.filter((order) => !["collected", "delivered", "cancelled"].includes(order.status)).length;
+  const activeCount = orders.filter((order) => order.status === "processing").length;
   const readyCount = orders.filter((order) => order.status === "ready").length;
   const completedCount = orders.filter((order) => ["collected", "delivered"].includes(order.status)).length;
   const selectedService = services.find((service) => service.id === serviceId);
