@@ -15,8 +15,8 @@ import { formatKES } from "@/data/demo-data";
 import { toast } from "sonner";
 
 type ApiStatus = "pending" | "processing" | "ready" | "collected" | "delivered" | "cancelled";
-type Business = { id: string; name: string };
-type Branch = { id: string; name: string; status: "active" | "inactive" };
+type Business = { id: string; name: string; phone?: string | null; email?: string | null; address?: string | null };
+type Branch = { id: string; name: string; status: "active" | "inactive"; phone?: string | null; email?: string | null; address?: string | null; code?: string | null };
 type Service = {
   id: string; name: string; unit: "item" | "kg" | "load" | "pair";
   unit_price: number; is_active: boolean;
@@ -392,17 +392,32 @@ export function OrdersPage() {
           {detail && <>
             <DialogHeader><DialogTitle>Order {detail.order_number}</DialogTitle>
               <DialogDescription>Order details · {branches.find((branch) => branch.id === detail.branch_id)?.name ?? "Branch"}</DialogDescription></DialogHeader>
-            <div className="grid grid-cols-2 gap-4 rounded-md bg-muted/40 p-4 text-xs">
-              <div><p className="text-muted-foreground">Customer</p><p className="mt-1 font-semibold">{detail.customer_name}</p></div>
-              <div><p className="text-muted-foreground">Phone</p><p className="mt-1 font-semibold">{detail.customer_phone}</p></div>
-              <div><p className="text-muted-foreground">Due</p><p className="mt-1 font-semibold">{dateTime(detail.due_at)}</p></div>
-              <div><p className="text-muted-foreground">Total</p><p className="mt-1 font-semibold">{formatKES(Number(detail.total_amount))}</p></div>
-              <div className="col-span-2"><p className="mb-1.5 text-muted-foreground">Items</p>
-                <div className="space-y-2">{detail.items.map((item) => <div key={item.id} className="flex justify-between gap-3"><span>{item.service_name} · {item.quantity} {item.unit} × {formatKES(Number(item.unit_price))}</span><strong>{formatKES(Number(item.line_total))}</strong></div>)}</div>
+            <section id="order-receipt" className="space-y-5 rounded-md border border-border p-5 text-sm">
+              <header className="text-center">
+                <h2 className="text-xl font-bold">{business?.name ?? "LaundryFlow"}</h2>
+                <p className="text-sm font-medium">{branches.find((branch) => branch.id === detail.branch_id)?.name ?? "Branch"}</p>
+                {business?.address && <p className="text-xs text-muted-foreground">{business.address}</p>}
+                {branches.find((branch) => branch.id === detail.branch_id)?.address && <p className="text-xs text-muted-foreground">{branches.find((branch) => branch.id === detail.branch_id)?.address}</p>}
+                {(branches.find((branch) => branch.id === detail.branch_id)?.phone || business?.phone) && <p className="text-xs text-muted-foreground">Tel: {branches.find((branch) => branch.id === detail.branch_id)?.phone ?? business?.phone}</p>}
+                {business?.email && <p className="text-xs text-muted-foreground">{business.email}</p>}
+                <p className="mt-3 text-xs font-semibold uppercase tracking-widest">Customer receipt</p>
+              </header>
+              <div className="grid grid-cols-2 gap-3 border-y border-dashed py-3 text-xs">
+                <div><span className="text-muted-foreground">Order</span><p className="font-semibold">{detail.order_number}</p></div>
+                <div><span className="text-muted-foreground">Date</span><p className="font-semibold">{dateTime(detail.created_at)}</p></div>
+                <div><span className="text-muted-foreground">Customer</span><p className="font-semibold">{detail.customer_name}</p></div>
+                <div><span className="text-muted-foreground">Phone</span><p className="font-semibold">{detail.customer_phone}</p></div>
+                <div><span className="text-muted-foreground">Due</span><p className="font-semibold">{dateTime(detail.due_at)}</p></div>
+                <div><span className="text-muted-foreground">Status</span><p className="font-semibold">{statusLabel(detail.status)}</p></div>
               </div>
-              {detail.notes && <div className="col-span-2"><p className="text-muted-foreground">Notes</p><p className="mt-1">{detail.notes}</p></div>}
-              <div className="col-span-2"><p className="mb-1.5 text-muted-foreground">Current status</p><OrderStatusBadge status={statusLabel(detail.status)} /></div>
-            </div>
+              <table className="w-full text-left text-xs">
+                <thead><tr className="border-b"><th className="py-2">Service</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Unit price</th><th className="py-2 text-right">Amount</th></tr></thead>
+                <tbody>{detail.items.map((item) => <tr key={item.id} className="border-b border-dashed"><td className="py-2">{item.service_name}<span className="block text-muted-foreground">{item.unit}</span></td><td className="py-2 text-right">{item.quantity}</td><td className="py-2 text-right">{formatKES(Number(item.unit_price))}</td><td className="py-2 text-right font-medium">{formatKES(Number(item.line_total))}</td></tr>)}</tbody>
+              </table>
+              <div className="flex justify-end border-t pt-3"><div className="text-right"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-bold">{formatKES(Number(detail.total_amount))}</p></div></div>
+              {detail.notes && <div className="border-t border-dashed pt-3 text-xs"><p className="font-semibold">Notes</p><p>{detail.notes}</p></div>}
+              <footer className="pt-3 text-center text-xs text-muted-foreground">Thank you for choosing us.</footer>
+            </section>
             <DialogFooter>
               <Button variant="outline" onClick={() => window.print()}><Printer className="size-4" /> Print</Button>
               <Button onClick={() => setDetail(null)}>Done</Button>
