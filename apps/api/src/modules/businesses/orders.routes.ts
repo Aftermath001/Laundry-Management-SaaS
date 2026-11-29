@@ -372,6 +372,136 @@ export async function orderRoutes(app: FastifyInstance) {
   );
 
   app.patch(
+    "/api/v1/businesses/:businessId/orders/:orderId",
+    { preHandler: [app.authenticate] },
+    async (request, reply) => {
+      const params = orderParamsSchema.safeParse(request.params);
+      const validation = createOrderSchema.safeParse(request.body);
+
+      if (!params.success || !validation.success) {
+        return reply.code(400).send({
+          success: false,
+          message: "Invalid order information.",
+          errors: validation.success ? undefined : validation.error.issues,
+        });
+      }
+
+      if (!request.supabase || !request.user) {
+        return reply.code(401).send({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
+      const { membership, error: membershipError } = await getMembership(
+        request,
+        params.data.businessId,
+      );
+
+      if (membershipError) {
+        request.log.error(membershipError);
+        return reply.code(500).send({
+          success: false,
+          message: "Unable to verify business permissions.",
+        });
+      }
+
+      if (!membership) {
+        return reply.code(403).send({
+          success: false,
+          message: "You do not have access to this business.",
+        });
+      }
+
+      if (!["owner", "admin", "manager"].includes(membership.role)) {
+        return reply.code(403).send({
+          success: false,
+          message: "Only business owners, admins, and managers can edit orders.",
+        });
+      }
+
+      const { data: orderId, error: updateError } = await request.supabase.rpc(
+        "update_laundry_order",
+        {
+          p_business_id: params.data.businessId,
+          p_order_id: params.data.orderId,
+          p_branch_id: validation.data.branch_id,
+          p_customer_name: validation.data.customer_name,
+          p_customer_phone: validation.data.customer_phone,
+          p_items: validation.data.items,
+          p_due_at: validation.data.due_at ?? null,
+          p_notes: validation.data.notes ?? null,
+        },
+      );
+
+      if (updateError) {
+        request.log.error(updateError);
+
+        if (updateError.code === "42501") {
+          return reply.code(403).send({
+            success: false,
+            message: updateError.message,
+          });
+        }
+
+        if (updateError.code === "P0002") {
+          return reply.code(404).send({
+            success: false,
+            message: "Order not found.",
+          });
+        }
+
+        if (["22023", "22P02", "23503", "23514"].includes(updateError.code ?? "")) {
+          return reply.code(400).send({
+            success: false,
+            message: updateError.message,
+          });
+        }
+
+        return reply.code(500).send({
+          success: false,
+          message: "Unable to update order.",
+        });
+      }
+
+      const { data: order, error: orderError } = await request.supabase
+        .from("laundry_orders")
+        .select("*")
+        .eq("id", orderId)
+        .eq("business_id", params.data.businessId)
+        .single();
+
+      if (orderError || !order) {
+        request.log.error(orderError);
+        return reply.code(500).send({
+          success: false,
+          message: "Order was updated but could not be retrieved.",
+        });
+      }
+
+      const { data: items, error: itemsError } = await request.supabase
+        .from("laundry_order_items")
+        .select("*")
+        .eq("order_id", order.id)
+        .eq("business_id", params.data.businessId);
+
+      if (itemsError) {
+        request.log.error(itemsError);
+        return reply.code(500).send({
+          success: false,
+          message: "Order was updated but its items could not be retrieved.",
+        });
+      }
+
+      return {
+        success: true,
+        message: "Order updated successfully.",
+        order: { ...order, items: items ?? [] },
+      };
+    },
+  );
+
+  app.patch(
     "/api/v1/businesses/:businessId/orders/:orderId/status",
     { preHandler: [app.authenticate] },
     async (request, reply) => {

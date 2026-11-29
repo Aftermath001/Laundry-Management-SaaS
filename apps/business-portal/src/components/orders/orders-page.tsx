@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CalendarDays, Check, ChevronDown, ClipboardList, Download, Eye, Loader2,
-  Plus, Printer, Search, Shirt, SlidersHorizontal,
+  Plus, Printer, Search, Shirt, SlidersHorizontal, Pencil, Trash2,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { AvatarInitials, EmptyState, OrderStatusBadge, PageHeading } from "@/components/shared";
@@ -18,11 +18,11 @@ type ApiStatus = "pending" | "processing" | "ready" | "collected" | "delivered" 
 type Business = { id: string; name: string; phone?: string | null; email?: string | null; address?: string | null };
 type Branch = { id: string; name: string; status: "active" | "inactive"; phone?: string | null; email?: string | null; address?: string | null; code?: string | null };
 type Service = {
-  id: string; name: string; unit: "item" | "kg" | "load" | "pair";
+  id: string; name: string; category: string; unit: "item" | "kg" | "load" | "pair" | "set" | "seat" | "sq_ft";
   unit_price: number; is_active: boolean;
 };
 type OrderItem = {
-  id: string; service_id: string; service_name: string; unit: string;
+  id: string; service_id: string; service_name: string; category: string; unit: string;
   quantity: number; unit_price: number; line_total: number;
 };
 type Order = {
@@ -39,6 +39,17 @@ type OrdersResponse = {
   pagination: { page: number; limit: number; total_records: number; total_pages: number };
 };
 type OrderResponse = { order: Order };
+type EditableOrderItem = { service_id: string; quantity: string };
+
+const unitDisplayNames: Record<string, string> = {
+  item: "item",
+  kg: "kg",
+  load: "load",
+  pair: "pair",
+  set: "set",
+  seat: "seat",
+  sq_ft: "sq. ft.",
+};
 
 const statusOptions: { value: ApiStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
@@ -92,6 +103,14 @@ export function OrdersPage() {
   const [branchFilter, setBranchFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [detail, setDetail] = useState<Order | null>(null);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [editCustomer, setEditCustomer] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editBranchId, setEditBranchId] = useState("");
+  const [editDueAt, setEditDueAt] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [editItems, setEditItems] = useState<EditableOrderItem[]>([]);
+  const [editSaving, setEditSaving] = useState(false);
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
   const [branchId, setBranchId] = useState("");
@@ -210,6 +229,66 @@ export function OrdersPage() {
     }
   }
 
+
+  function openEditOrder(order: Order) {
+    setDetail(null);
+    setEditingOrder(order);
+    setEditCustomer(order.customer_name);
+    setEditPhone(order.customer_phone);
+    setEditBranchId(order.branch_id);
+    setEditDueAt(order.due_at ? new Date(new Date(order.due_at).getTime() - new Date(order.due_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+    setEditNotes(order.notes ?? "");
+    setEditItems(order.items.map((item) => ({
+      service_id: item.service_id,
+      quantity: String(item.quantity),
+    })));
+  }
+
+  function updateEditItem(index: number, field: keyof EditableOrderItem, value: string) {
+    setEditItems((current) => current.map((item, itemIndex) =>
+      itemIndex === index ? { ...item, [field]: value } : item,
+    ));
+  }
+
+  async function saveOrderEdits(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!business || !editingOrder || !editBranchId || editItems.length === 0) return;
+
+    const items = editItems.map((item) => ({
+      service_id: item.service_id,
+      quantity: Number(item.quantity),
+    }));
+    if (items.some((item) => !item.service_id || !Number.isFinite(item.quantity) ||
+      item.quantity <= 0 || item.quantity > 100000 || !Number.isInteger(item.quantity * 100))) {
+      toast.error("Check each service and quantity. Quantities support up to two decimal places.");
+      return;
+    }
+
+    setEditSaving(true);
+    try {
+      const response = await apiClient.patch<OrderResponse>(
+        `/v1/businesses/${business.id}/orders/${editingOrder.id}`,
+        {
+          branch_id: editBranchId,
+          customer_name: editCustomer.trim(),
+          customer_phone: editPhone.trim(),
+          due_at: editDueAt ? new Date(editDueAt).toISOString() : null,
+          notes: editNotes.trim() || null,
+          items,
+        },
+      );
+      setOrders((current) => current.map((item) =>
+        item.id === editingOrder.id ? response.order : item,
+      ));
+      setEditingOrder(null);
+      toast.success(`Order ${response.order.order_number} updated.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update order.");
+    } finally {
+      setEditSaving(false);
+    }
+  }
+
   function exportOrders() {
     const headers = ["Order number", "Customer", "Phone", "Branch", "Status", "Total (KES)", "Created at"];
     const rows = filtered.map((order) => [
@@ -316,7 +395,7 @@ export function OrdersPage() {
                       <div><p className="whitespace-nowrap text-xs font-medium">{order.customer_name}</p><p className="text-[10px] text-muted-foreground">{order.customer_phone}</p></div>
                     </div></td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">
-                      {order.items.map((item) => `${item.service_name} · ${item.quantity} ${item.unit}`).join(", ") || "—"}
+                      {order.items.map((item) => `${item.category ? `${item.category}: ` : ""}${item.service_name} · ${item.quantity} ${unitDisplayNames[item.unit] ?? item.unit}`).join(", ") || "—"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{branches.find((branch) => branch.id === order.branch_id)?.name ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{dateTime(order.due_at)}</td>
@@ -363,7 +442,7 @@ export function OrdersPage() {
             <div className="grid grid-cols-[1fr_110px] gap-3">
               <label className="block space-y-1.5 text-xs font-medium">Service
                 <select required value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                  {services.map((service) => <option key={service.id} value={service.id}>{service.name} ({formatKES(service.unit_price)}/{service.unit})</option>)}
+                  {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} ({formatKES(service.unit_price)}/{unitDisplayNames[service.unit] ?? service.unit})</option>)}
                 </select>
               </label>
               <label className="block space-y-1.5 text-xs font-medium">Quantity
@@ -412,16 +491,93 @@ export function OrdersPage() {
               </div>
               <table className="w-full text-left text-xs">
                 <thead><tr className="border-b"><th className="py-2">Service</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Unit price</th><th className="py-2 text-right">Amount</th></tr></thead>
-                <tbody>{detail.items.map((item) => <tr key={item.id} className="border-b border-dashed"><td className="py-2">{item.service_name}<span className="block text-muted-foreground">{item.unit}</span></td><td className="py-2 text-right">{item.quantity}</td><td className="py-2 text-right">{formatKES(Number(item.unit_price))}</td><td className="py-2 text-right font-medium">{formatKES(Number(item.line_total))}</td></tr>)}</tbody>
+                <tbody>{detail.items.map((item) => <tr key={item.id} className="border-b border-dashed"><td className="py-2">{item.service_name}<span className="block text-muted-foreground">{item.category || "General Laundry"} · {unitDisplayNames[item.unit] ?? item.unit}</span></td><td className="py-2 text-right">{item.quantity}</td><td className="py-2 text-right">{formatKES(Number(item.unit_price))}</td><td className="py-2 text-right font-medium">{formatKES(Number(item.line_total))}</td></tr>)}</tbody>
               </table>
               <div className="flex justify-end border-t pt-3"><div className="text-right"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-bold">{formatKES(Number(detail.total_amount))}</p></div></div>
               {detail.notes && <div className="border-t border-dashed pt-3 text-xs"><p className="font-semibold">Notes</p><p>{detail.notes}</p></div>}
               <footer className="pt-3 text-center text-xs text-muted-foreground">Thank you for choosing us.</footer>
             </section>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => window.print()}><Printer className="size-4" /> Print</Button>
-              <Button onClick={() => setDetail(null)}>Done</Button>
+            <DialogFooter className="sm:justify-between">
+              { !["collected", "delivered", "cancelled"].includes(detail.status) && (
+                <Button variant="outline" onClick={() => openEditOrder(detail)}>
+                  <Pencil className="size-4" /> Edit order
+                </Button>
+              )}
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => window.print()}><Printer className="size-4" /> Print</Button>
+                <Button onClick={() => setDetail(null)}>Done</Button>
+              </div>
             </DialogFooter>
+          </>}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editingOrder !== null} onOpenChange={(open) => { if (!open && !editSaving) setEditingOrder(null); }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+          {editingOrder && <>
+            <DialogHeader>
+              <DialogTitle>Edit order {editingOrder.order_number}</DialogTitle>
+              <DialogDescription>Correct order details and service quantities. Prices are recalculated using the current service catalogue.</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={saveOrderEdits} className="space-y-4">
+              <label className="block space-y-1.5 text-xs font-medium">Customer name
+                <Input required minLength={2} maxLength={150} value={editCustomer} onChange={(event) => setEditCustomer(event.target.value)} />
+              </label>
+              <label className="block space-y-1.5 text-xs font-medium">Customer phone
+                <Input required minLength={3} maxLength={30} value={editPhone} onChange={(event) => setEditPhone(event.target.value)} />
+              </label>
+              <label className="block space-y-1.5 text-xs font-medium">Branch
+                <select required value={editBranchId} onChange={(event) => setEditBranchId(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                </select>
+              </label>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold">Services and quantities</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setEditItems((current) => [...current, { service_id: services[0]?.id ?? "", quantity: "1" }])} disabled={!services.length}>
+                    <Plus className="size-3.5" /> Add service
+                  </Button>
+                </div>
+                {editItems.map((item, index) => (
+                  <div key={index} className="grid grid-cols-[minmax(0,1fr)_100px_36px] items-end gap-2">
+                    <label className="min-w-0 space-y-1.5 text-xs font-medium">Service
+                      <select required value={item.service_id} onChange={(event) => updateEditItem(index, "service_id", event.target.value)} className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs">
+                        <option value="">Select service</option>
+                        {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} · {formatKES(service.unit_price)}/{unitDisplayNames[service.unit] ?? service.unit}</option>)}
+                      </select>
+                    </label>
+                    <label className="space-y-1.5 text-xs font-medium">Quantity
+                      <Input required type="number" min="0.01" max="100000" step="0.01" value={item.quantity} onChange={(event) => updateEditItem(index, "quantity", event.target.value)} />
+                    </label>
+                    <Button type="button" size="icon" variant="ghost" aria-label="Remove service" disabled={editItems.length === 1} onClick={() => setEditItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
+                ))}
+                <div className="rounded-md bg-muted/40 px-3 py-2 text-right">
+                  <p className="text-[10px] text-muted-foreground">Estimated revised total</p>
+                  <p className="text-base font-semibold">{formatKES(editItems.reduce((total, item) => {
+                    const service = services.find((entry) => entry.id === item.service_id);
+                    const amount = Number(item.quantity);
+                    return total + (service && Number.isFinite(amount) ? service.unit_price * amount : 0);
+                  }, 0))}</p>
+                </div>
+              </div>
+
+              <label className="block space-y-1.5 text-xs font-medium">Due date (optional)
+                <Input type="datetime-local" value={editDueAt} onChange={(event) => setEditDueAt(event.target.value)} />
+              </label>
+              <label className="block space-y-1.5 text-xs font-medium">Notes (optional)
+                <Input maxLength={1000} value={editNotes} onChange={(event) => setEditNotes(event.target.value)} />
+              </label>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setEditingOrder(null)} disabled={editSaving}>Cancel</Button>
+                <Button type="submit" disabled={editSaving || !editItems.length}>
+                  {editSaving && <Loader2 className="size-4 animate-spin" />} Save changes
+                </Button>
+              </DialogFooter>
+            </form>
           </>}
         </DialogContent>
       </Dialog>
