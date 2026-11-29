@@ -18,7 +18,7 @@ type ApiStatus = "pending" | "processing" | "ready" | "collected" | "delivered" 
 type Business = { id: string; name: string; phone?: string | null; email?: string | null; address?: string | null };
 type Branch = { id: string; name: string; status: "active" | "inactive"; phone?: string | null; email?: string | null; address?: string | null; code?: string | null };
 type Service = {
-  id: string; name: string; category: string; unit: "item" | "kg" | "load" | "pair";
+  id: string; name: string; category: string; unit: "item" | "kg" | "load" | "pair" | "set" | "seat" | "sq_ft";
   unit_price: number; is_active: boolean;
 };
 type OrderItem = {
