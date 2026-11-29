@@ -39,6 +39,54 @@ async function getMembership(request: FastifyRequest, businessId: string) {
 
 export async function paymentRoutes(app: FastifyInstance) {
   app.get(
+    "/api/v1/businesses/:businessId/payments/summary",
+    { preHandler: [app.authenticate] },
+    async (request, reply) => {
+      const params = businessParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return reply.code(400).send({ success: false, message: "Invalid business ID." });
+      }
+      if (!request.supabase || !request.user) {
+        return reply.code(401).send({ success: false, message: "Authentication required." });
+      }
+
+      const { membership, error: membershipError } = await getMembership(
+        request,
+        params.data.businessId,
+      );
+      if (membershipError) {
+        request.log.error(membershipError);
+        return reply.code(500).send({
+          success: false,
+          message: "Unable to verify business membership.",
+        });
+      }
+      if (!membership || !["owner", "admin", "manager"].includes(membership.role)) {
+        return reply.code(403).send({
+          success: false,
+          message: "You do not have permission to view business payment summaries.",
+        });
+      }
+
+      const { data: summary, error } = await request.supabase.rpc(
+        "get_laundry_payment_summary",
+        { p_business_id: params.data.businessId },
+      );
+      if (error) {
+        request.log.error(error);
+        return reply.code(error.code === "42501" ? 403 : 500).send({
+          success: false,
+          message: error.code === "42501"
+            ? error.message
+            : "Unable to retrieve payment summary.",
+        });
+      }
+
+      return { success: true, summary };
+    },
+  );
+
+  app.get(
     "/api/v1/businesses/:businessId/payments",
     { preHandler: [app.authenticate] },
     async (request, reply) => {
@@ -100,9 +148,33 @@ export async function paymentRoutes(app: FastifyInstance) {
         });
       }
 
+      const orderIds = [...new Set((payments ?? []).map((payment) => payment.order_id).filter(
+        (orderId): orderId is string => Boolean(orderId),
+      ))];
+      let orderDetails: { id: string; order_number: string; customer_name: string }[] = [];
+      if (orderIds.length > 0) {
+        const { data, error: ordersError } = await request.supabase
+          .from("laundry_orders")
+          .select("id, order_number, customer_name")
+          .eq("business_id", params.data.businessId)
+          .in("id", orderIds);
+        if (ordersError) {
+          request.log.error(ordersError);
+          return reply.code(500).send({
+            success: false,
+            message: "Unable to retrieve payment order details.",
+          });
+        }
+        orderDetails = data ?? [];
+      }
+
       return {
         success: true,
-        payments: payments ?? [],
+        payments: (payments ?? []).map((payment) => ({
+          ...payment,
+          order_number: orderDetails.find((order) => order.id === payment.order_id)?.order_number ?? null,
+          order_customer_name: orderDetails.find((order) => order.id === payment.order_id)?.customer_name ?? null,
+        })),
         pagination: {
           page,
           limit,
