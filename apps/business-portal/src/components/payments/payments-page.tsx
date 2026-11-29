@@ -92,7 +92,7 @@ export function PaymentsPage() {
         apiClient.get<PaymentListResponse>(`/v1/businesses/${currentBusiness.id}/payments?page=1&limit=100`),
         apiClient.get<{ summary: PaymentSummary }>(`/v1/businesses/${currentBusiness.id}/payments/summary`),
       ]);
-      setBranches((branchResponse.branches ?? []).filter((branch) => branch.status === "active"));
+      setBranches(branchResponse.branches ?? []);
       setPayments(paymentResponse.payments ?? []);
       setSummary(summaryResponse.summary);
     } catch (error) {
