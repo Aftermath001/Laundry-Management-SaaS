@@ -41,6 +41,16 @@ type OrdersResponse = {
 type OrderResponse = { order: Order };
 type EditableOrderItem = { service_id: string; quantity: string };
 
+const unitDisplayNames: Record<string, string> = {
+  item: "item",
+  kg: "kg",
+  load: "load",
+  pair: "pair",
+  set: "set",
+  seat: "seat",
+  sq_ft: "sq. ft.",
+};
+
 const statusOptions: { value: ApiStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
   { value: "processing", label: "Processing" },
@@ -385,7 +395,7 @@ export function OrdersPage() {
                       <div><p className="whitespace-nowrap text-xs font-medium">{order.customer_name}</p><p className="text-[10px] text-muted-foreground">{order.customer_phone}</p></div>
                     </div></td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">
-                      {order.items.map((item) => `${item.category ? `${item.category}: ` : ""}${item.service_name} · ${item.quantity} ${item.unit}`).join(", ") || "—"}
+                      {order.items.map((item) => `${item.category ? `${item.category}: ` : ""}${item.service_name} · ${item.quantity} ${unitDisplayNames[item.unit] ?? item.unit}`).join(", ") || "—"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{branches.find((branch) => branch.id === order.branch_id)?.name ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{dateTime(order.due_at)}</td>
@@ -432,7 +442,7 @@ export function OrdersPage() {
             <div className="grid grid-cols-[1fr_110px] gap-3">
               <label className="block space-y-1.5 text-xs font-medium">Service
                 <select required value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                  {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} ({formatKES(service.unit_price)}/{service.unit})</option>)}
+                  {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} ({formatKES(service.unit_price)}/{unitDisplayNames[service.unit] ?? service.unit})</option>)}
                 </select>
               </label>
               <label className="block space-y-1.5 text-xs font-medium">Quantity
@@ -481,7 +491,7 @@ export function OrdersPage() {
               </div>
               <table className="w-full text-left text-xs">
                 <thead><tr className="border-b"><th className="py-2">Service</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Unit price</th><th className="py-2 text-right">Amount</th></tr></thead>
-                <tbody>{detail.items.map((item) => <tr key={item.id} className="border-b border-dashed"><td className="py-2">{item.service_name}<span className="block text-muted-foreground">{item.category || "General Laundry"} · {item.unit}</span></td><td className="py-2 text-right">{item.quantity}</td><td className="py-2 text-right">{formatKES(Number(item.unit_price))}</td><td className="py-2 text-right font-medium">{formatKES(Number(item.line_total))}</td></tr>)}</tbody>
+                <tbody>{detail.items.map((item) => <tr key={item.id} className="border-b border-dashed"><td className="py-2">{item.service_name}<span className="block text-muted-foreground">{item.category || "General Laundry"} · {unitDisplayNames[item.unit] ?? item.unit}</span></td><td className="py-2 text-right">{item.quantity}</td><td className="py-2 text-right">{formatKES(Number(item.unit_price))}</td><td className="py-2 text-right font-medium">{formatKES(Number(item.line_total))}</td></tr>)}</tbody>
               </table>
               <div className="flex justify-end border-t pt-3"><div className="text-right"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-bold">{formatKES(Number(detail.total_amount))}</p></div></div>
               {detail.notes && <div className="border-t border-dashed pt-3 text-xs"><p className="font-semibold">Notes</p><p>{detail.notes}</p></div>}
@@ -534,7 +544,7 @@ export function OrdersPage() {
                     <label className="min-w-0 space-y-1.5 text-xs font-medium">Service
                       <select required value={item.service_id} onChange={(event) => updateEditItem(index, "service_id", event.target.value)} className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs">
                         <option value="">Select service</option>
-                        {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} · {formatKES(service.unit_price)}/{service.unit}</option>)}
+                        {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} · {formatKES(service.unit_price)}/{unitDisplayNames[service.unit] ?? service.unit}</option>)}
                       </select>
                     </label>
                     <label className="space-y-1.5 text-xs font-medium">Quantity
