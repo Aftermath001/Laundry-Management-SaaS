@@ -1,6 +1,11 @@
 begin;
 
 -- 010: secure payment access and atomically record order payments.
+create index if not exists laundry_payments_order_balance_idx
+  on public.laundry_payments (business_id, order_id, status);
+create index if not exists laundry_payments_branch_scope_idx
+  on public.laundry_payments (business_id, branch_id, status);
+
 -- Payment rows are append-only. Refund/reversal workflows will be added separately.
 
 drop policy if exists "Members with branch access can view payments"
