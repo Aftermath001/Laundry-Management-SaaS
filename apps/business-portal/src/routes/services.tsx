@@ -29,6 +29,7 @@ type Service = {
   id: string;
   business_id: string;
   name: string;
+  category: string;
   description: string | null;
   unit: ServiceUnit;
   unit_price: number;
@@ -55,6 +56,7 @@ type BusinessResponse = {
 
 type ServiceForm = {
   name: string;
+  category: string;
   description: string;
   unit: ServiceUnit;
   unit_price: string;
@@ -62,6 +64,7 @@ type ServiceForm = {
 
 const emptyForm: ServiceForm = {
   name: "",
+  category: "General Laundry",
   description: "",
   unit: "item",
   unit_price: "",
@@ -72,6 +75,38 @@ const currency = new Intl.NumberFormat("en-KE", {
   currency: "KES",
   maximumFractionDigits: 2,
 });
+
+const categories = [
+  "General Laundry", "Dry Cleaning", "Bedding & Linen", "Curtains",
+  "Footwear", "Home & Upholstery", "Commercial Laundry", "Special Care",
+] as const;
+
+const recommendedServices: { name: string; category: (typeof categories)[number]; description: string; unit: ServiceUnit; unit_price: number }[] = [
+  { name: "Wash & Fold", category: "General Laundry", description: "Wash, dry and neatly fold everyday clothes.", unit: "kg", unit_price: 150 },
+  { name: "Wash, Dry & Fold", category: "General Laundry", description: "Machine wash, tumble dry and fold everyday laundry.", unit: "kg", unit_price: 180 },
+  { name: "Wash, Iron & Fold", category: "General Laundry", description: "Wash, dry, press and fold clothes.", unit: "kg", unit_price: 250 },
+  { name: "Ironing Only", category: "General Laundry", description: "Press clean clothes ready to wear.", unit: "kg", unit_price: 100 },
+  { name: "Express Laundry", category: "General Laundry", description: "Priority laundry processing, subject to availability.", unit: "kg", unit_price: 300 },
+  { name: "Shirt / Blouse Dry Cleaning", category: "Dry Cleaning", description: "Professional cleaning for shirts and blouses.", unit: "item", unit_price: 300 },
+  { name: "Trouser Dry Cleaning", category: "Dry Cleaning", description: "Professional cleaning for trousers and jeans.", unit: "item", unit_price: 400 },
+  { name: "Dress Dry Cleaning", category: "Dry Cleaning", description: "Professional cleaning for dresses.", unit: "item", unit_price: 500 },
+  { name: "Blazer / Jacket Dry Cleaning", category: "Dry Cleaning", description: "Specialist cleaning for blazers and jackets.", unit: "item", unit_price: 600 },
+  { name: "Two-Piece Suit Dry Cleaning", category: "Dry Cleaning", description: "Professional dry cleaning for a two-piece suit.", unit: "item", unit_price: 900 },
+  { name: "Three-Piece Suit Dry Cleaning", category: "Dry Cleaning", description: "Professional dry cleaning for a three-piece suit.", unit: "item", unit_price: 1100 },
+  { name: "Duvet 4×6", category: "Bedding & Linen", description: "Cleaning for a standard 4×6 duvet.", unit: "item", unit_price: 500 },
+  { name: "Duvet 5×6", category: "Bedding & Linen", description: "Cleaning for a 5×6 duvet.", unit: "item", unit_price: 600 },
+  { name: "Duvet 6×6", category: "Bedding & Linen", description: "Cleaning for a 6×6 duvet.", unit: "item", unit_price: 800 },
+  { name: "Blanket Cleaning", category: "Bedding & Linen", description: "Cleaning and drying of blankets.", unit: "item", unit_price: 500 },
+  { name: "Bedsheet Cleaning", category: "Bedding & Linen", description: "Cleaning of individual bedsheets.", unit: "item", unit_price: 200 },
+  { name: "Pillow Cleaning", category: "Bedding & Linen", description: "Cleaning and drying of pillows.", unit: "item", unit_price: 350 },
+  { name: "Curtain Cleaning", category: "Curtains", description: "Wash and finish curtains; charged by weight.", unit: "kg", unit_price: 300 },
+  { name: "Sneaker Cleaning", category: "Footwear", description: "Deep cleaning and deodorising for sneakers.", unit: "pair", unit_price: 500 },
+  { name: "Shoe Cleaning", category: "Footwear", description: "Cleaning and polishing of shoes.", unit: "pair", unit_price: 400 },
+  { name: "Carpet Cleaning", category: "Home & Upholstery", description: "Carpet cleaning; confirm size and final quote at intake.", unit: "item", unit_price: 1000 },
+  { name: "Sofa / Upholstery Cleaning", category: "Home & Upholstery", description: "Upholstery cleaning; confirm number of seats and final quote.", unit: "load", unit_price: 1000 },
+];
+
+const formatPrice = (value: number) => currency.format(value);
 
 const unitLabels: Record<ServiceUnit, string> = {
   item: "per item",
@@ -144,6 +179,7 @@ export function ServicesPage() {
     setEditing(service);
     setForm({
       name: service.name,
+      category: service.category,
       description: service.description ?? "",
       unit: service.unit,
       unit_price: String(service.unit_price),
@@ -168,6 +204,7 @@ export function ServicesPage() {
     setSaving(true);
     const payload = {
       name: form.name.trim(),
+      category: form.category,
       description: form.description.trim() || null,
       unit: form.unit,
       unit_price: unitPrice,
@@ -201,6 +238,24 @@ export function ServicesPage() {
       toast.error(error instanceof Error ? error.message : "Unable to save service.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function addRecommendedService(preset: (typeof recommendedServices)[number]) {
+    if (!business) return;
+    if (services.some((service) => service.name.toLowerCase() === preset.name.toLowerCase())) {
+      toast.info("This service is already in your catalogue.");
+      return;
+    }
+    try {
+      const response = await apiClient.post<ServiceResponse>(
+        `/v1/businesses/${business.id}/services`,
+        preset,
+      );
+      setServices((current) => [...current, response.service].sort((a, b) => a.name.localeCompare(b.name)));
+      toast.success(`${preset.name} added to your catalogue.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to add recommended service.");
     }
   }
 
@@ -269,6 +324,29 @@ export function ServicesPage() {
         </div>
       </div>
 
+      <section className="mb-5 rounded-lg border border-border bg-card p-4 sm:p-5">
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold">Recommended Kenyan laundry services</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Add common services with indicative KES prices, then edit them to match your business.</p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {recommendedServices.map((preset) => {
+            const exists = services.some((service) => service.name.toLowerCase() === preset.name.toLowerCase());
+            return (
+              <div key={preset.name} className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold">{preset.name}</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{preset.category} · {formatPrice(preset.unit_price)} / {unitLabels[preset.unit]}</p>
+                </div>
+                <Button size="sm" variant={exists ? "outline" : "secondary"} disabled={!business || loading || exists} onClick={() => void addRecommendedService(preset)}>
+                  {exists ? "Added" : "Add"}
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <section className="overflow-hidden rounded-lg border border-border bg-card shadow-[0_1px_2px_0_var(--color-border)]">
         <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
@@ -326,6 +404,7 @@ export function ServicesPage() {
               <thead>
                 <tr className="border-b border-border bg-muted/40 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   <th className="px-5 py-3">Service</th>
+                  <th className="px-3 py-3">Category</th>
                   <th className="px-3 py-3">Billing unit</th>
                   <th className="px-3 py-3 text-right">Price</th>
                   <th className="px-3 py-3">Status</th>
@@ -351,6 +430,7 @@ export function ServicesPage() {
                         </div>
                       </div>
                     </td>
+                    <td className="px-3 py-4 text-xs text-muted-foreground">{service.category}</td>
                     <td className="px-3 py-4 text-xs capitalize text-muted-foreground">
                       {unitLabels[service.unit]}
                     </td>
@@ -416,6 +496,16 @@ export function ServicesPage() {
                 onChange={(event) => updateForm("name", event.target.value)}
                 placeholder="e.g. Wash & Fold"
               />
+            </label>
+            <label className="block space-y-1.5 text-xs font-medium">
+              Category
+              <select
+                value={form.category}
+                onChange={(event) => updateForm("category", event.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+              >
+                {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+              </select>
             </label>
             <label className="block space-y-1.5 text-xs font-medium">
               Description
