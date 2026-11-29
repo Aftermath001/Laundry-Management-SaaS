@@ -9,7 +9,7 @@ const serviceParamsSchema = businessParamsSchema.extend({
   serviceId: z.string().uuid(),
 });
 
-const serviceUnitSchema = z.enum(["item", "kg", "load", "pair"]);
+const serviceUnitSchema = z.enum(["item", "kg", "load", "pair", "set", "seat", "sq_ft"]);
 const serviceCategorySchema = z.enum([
   "General Laundry", "Dry Cleaning", "Bedding & Linen", "Curtains",
   "Footwear", "Home & Upholstery", "Commercial Laundry", "Special Care",
