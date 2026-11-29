@@ -18,11 +18,11 @@ type ApiStatus = "pending" | "processing" | "ready" | "collected" | "delivered" 
 type Business = { id: string; name: string; phone?: string | null; email?: string | null; address?: string | null };
 type Branch = { id: string; name: string; status: "active" | "inactive"; phone?: string | null; email?: string | null; address?: string | null; code?: string | null };
 type Service = {
-  id: string; name: string; unit: "item" | "kg" | "load" | "pair";
+  id: string; name: string; category: string; unit: "item" | "kg" | "load" | "pair";
   unit_price: number; is_active: boolean;
 };
 type OrderItem = {
-  id: string; service_id: string; service_name: string; unit: string;
+  id: string; service_id: string; service_name: string; category: string; unit: string;
   quantity: number; unit_price: number; line_total: number;
 };
 type Order = {
@@ -385,7 +385,7 @@ export function OrdersPage() {
                       <div><p className="whitespace-nowrap text-xs font-medium">{order.customer_name}</p><p className="text-[10px] text-muted-foreground">{order.customer_phone}</p></div>
                     </div></td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">
-                      {order.items.map((item) => `${item.service_name} · ${item.quantity} ${item.unit}`).join(", ") || "—"}
+                      {order.items.map((item) => `${item.category ? `${item.category}: ` : ""}${item.service_name} · ${item.quantity} ${item.unit}`).join(", ") || "—"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{branches.find((branch) => branch.id === order.branch_id)?.name ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{dateTime(order.due_at)}</td>
@@ -481,7 +481,7 @@ export function OrdersPage() {
               </div>
               <table className="w-full text-left text-xs">
                 <thead><tr className="border-b"><th className="py-2">Service</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Unit price</th><th className="py-2 text-right">Amount</th></tr></thead>
-                <tbody>{detail.items.map((item) => <tr key={item.id} className="border-b border-dashed"><td className="py-2">{item.service_name}<span className="block text-muted-foreground">{item.unit}</span></td><td className="py-2 text-right">{item.quantity}</td><td className="py-2 text-right">{formatKES(Number(item.unit_price))}</td><td className="py-2 text-right font-medium">{formatKES(Number(item.line_total))}</td></tr>)}</tbody>
+                <tbody>{detail.items.map((item) => <tr key={item.id} className="border-b border-dashed"><td className="py-2">{item.service_name}<span className="block text-muted-foreground">{item.category || "General Laundry"} · {item.unit}</span></td><td className="py-2 text-right">{item.quantity}</td><td className="py-2 text-right">{formatKES(Number(item.unit_price))}</td><td className="py-2 text-right font-medium">{formatKES(Number(item.line_total))}</td></tr>)}</tbody>
               </table>
               <div className="flex justify-end border-t pt-3"><div className="text-right"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-bold">{formatKES(Number(detail.total_amount))}</p></div></div>
               {detail.notes && <div className="border-t border-dashed pt-3 text-xs"><p className="font-semibold">Notes</p><p>{detail.notes}</p></div>}
