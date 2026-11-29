@@ -2,6 +2,16 @@
 begin;
 
 alter table public.laundry_services
+  drop constraint if exists laundry_services_unit_check,
+  add constraint laundry_services_unit_check
+    check (unit in ('item','kg','load','pair','set','seat','sq_ft'));
+
+alter table public.laundry_order_items
+  drop constraint if exists laundry_order_items_unit_check,
+  add constraint laundry_order_items_unit_check
+    check (unit in ('item','kg','load','pair','set','seat','sq_ft'));
+
+alter table public.laundry_services
   add column category text not null default 'General Laundry';
 
 alter table public.laundry_order_items
