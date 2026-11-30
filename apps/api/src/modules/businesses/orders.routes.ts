@@ -41,7 +41,7 @@ const createOrderSchema = z.object({
           .finite()
           .positive()
           .max(100000)
-          .refine((value) => Number.isInteger(value * 100), {
+          .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8, {
             message: "Quantity can have at most two decimal places.",
           }),
       }),
