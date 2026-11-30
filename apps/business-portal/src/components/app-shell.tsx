@@ -146,7 +146,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     role === "owner" || role === "admin"
       ? true
       : role === "manager"
-        ? item.to === "/" || item.to === "/orders" || item.to === "/payments" || item.to === "/customers"
+        ? item.to === "/" ||
+          item.to === "/orders" ||
+          item.to === "/payments" ||
+          item.to === "/customers"
         : role === "staff"
           ? item.to === "/orders" || item.to === "/customers"
           : false,

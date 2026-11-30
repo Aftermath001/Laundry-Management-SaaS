@@ -86,6 +86,7 @@ const ServicesRoute = ServicesRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/branches': typeof BranchesRoute
+  '/customers': typeof CustomersRoute
   '/employees': typeof EmployeesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -95,11 +96,11 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
-  '/customers': typeof CustomersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/branches': typeof BranchesRoute
+  '/customers': typeof CustomersRoute
   '/employees': typeof EmployeesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -109,12 +110,12 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
-  '/customers': typeof CustomersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/branches': typeof BranchesRoute
+  '/customers': typeof CustomersRoute
   '/employees': typeof EmployeesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -124,7 +125,6 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
-  '/customers': typeof CustomersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -145,6 +145,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/branches'
+    | '/customers'
     | '/employees'
     | '/forgot-password'
     | '/login'
@@ -158,6 +159,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/branches'
+    | '/customers'
     | '/employees'
     | '/forgot-password'
     | '/login'

@@ -77,33 +77,177 @@ const currency = new Intl.NumberFormat("en-KE", {
 });
 
 const categories = [
-  "General Laundry", "Dry Cleaning", "Bedding & Linen", "Curtains",
-  "Footwear", "Home & Upholstery", "Commercial Laundry", "Special Care",
+  "General Laundry",
+  "Dry Cleaning",
+  "Bedding & Linen",
+  "Curtains",
+  "Footwear",
+  "Home & Upholstery",
+  "Commercial Laundry",
+  "Special Care",
 ] as const;
 
-const recommendedServices: { name: string; category: (typeof categories)[number]; description: string; unit: ServiceUnit; unit_price: number }[] = [
-  { name: "Wash & Fold", category: "General Laundry", description: "Wash, dry and neatly fold everyday clothes.", unit: "kg", unit_price: 150 },
-  { name: "Wash, Dry & Fold", category: "General Laundry", description: "Machine wash, tumble dry and fold everyday laundry.", unit: "kg", unit_price: 180 },
-  { name: "Wash, Iron & Fold", category: "General Laundry", description: "Wash, dry, press and fold clothes.", unit: "kg", unit_price: 250 },
-  { name: "Ironing Only", category: "General Laundry", description: "Press clean clothes ready to wear.", unit: "kg", unit_price: 100 },
-  { name: "Express Laundry", category: "General Laundry", description: "Priority laundry processing, subject to availability.", unit: "kg", unit_price: 300 },
-  { name: "Shirt / Blouse Dry Cleaning", category: "Dry Cleaning", description: "Professional cleaning for shirts and blouses.", unit: "item", unit_price: 300 },
-  { name: "Trouser Dry Cleaning", category: "Dry Cleaning", description: "Professional cleaning for trousers and jeans.", unit: "item", unit_price: 400 },
-  { name: "Dress Dry Cleaning", category: "Dry Cleaning", description: "Professional cleaning for dresses.", unit: "item", unit_price: 500 },
-  { name: "Blazer / Jacket Dry Cleaning", category: "Dry Cleaning", description: "Specialist cleaning for blazers and jackets.", unit: "item", unit_price: 600 },
-  { name: "Two-Piece Suit Dry Cleaning", category: "Dry Cleaning", description: "Professional dry cleaning for a two-piece suit.", unit: "set", unit_price: 900 },
-  { name: "Three-Piece Suit Dry Cleaning", category: "Dry Cleaning", description: "Professional dry cleaning for a three-piece suit.", unit: "set", unit_price: 1100 },
-  { name: "Duvet 4×6", category: "Bedding & Linen", description: "Cleaning for a standard 4×6 duvet.", unit: "item", unit_price: 500 },
-  { name: "Duvet 5×6", category: "Bedding & Linen", description: "Cleaning for a 5×6 duvet.", unit: "item", unit_price: 600 },
-  { name: "Duvet 6×6", category: "Bedding & Linen", description: "Cleaning for a 6×6 duvet.", unit: "item", unit_price: 800 },
-  { name: "Blanket Cleaning", category: "Bedding & Linen", description: "Cleaning and drying of blankets.", unit: "item", unit_price: 500 },
-  { name: "Bedsheet Cleaning", category: "Bedding & Linen", description: "Cleaning of individual bedsheets.", unit: "item", unit_price: 200 },
-  { name: "Pillow Cleaning", category: "Bedding & Linen", description: "Cleaning and drying of pillows.", unit: "item", unit_price: 350 },
-  { name: "Curtain Cleaning", category: "Curtains", description: "Wash and finish curtains; charged by weight.", unit: "kg", unit_price: 300 },
-  { name: "Sneaker Cleaning", category: "Footwear", description: "Deep cleaning and deodorising for sneakers.", unit: "pair", unit_price: 500 },
-  { name: "Shoe Cleaning", category: "Footwear", description: "Cleaning and polishing of shoes.", unit: "pair", unit_price: 400 },
-  { name: "Carpet Cleaning", category: "Home & Upholstery", description: "Carpet cleaning charged by measured square footage.", unit: "sq_ft", unit_price: 50 },
-  { name: "Sofa / Upholstery Cleaning", category: "Home & Upholstery", description: "Upholstery cleaning charged per seat.", unit: "seat", unit_price: 600 },
+const recommendedServices: {
+  name: string;
+  category: (typeof categories)[number];
+  description: string;
+  unit: ServiceUnit;
+  unit_price: number;
+}[] = [
+  {
+    name: "Wash & Fold",
+    category: "General Laundry",
+    description: "Wash, dry and neatly fold everyday clothes.",
+    unit: "kg",
+    unit_price: 150,
+  },
+  {
+    name: "Wash, Dry & Fold",
+    category: "General Laundry",
+    description: "Machine wash, tumble dry and fold everyday laundry.",
+    unit: "kg",
+    unit_price: 180,
+  },
+  {
+    name: "Wash, Iron & Fold",
+    category: "General Laundry",
+    description: "Wash, dry, press and fold clothes.",
+    unit: "kg",
+    unit_price: 250,
+  },
+  {
+    name: "Ironing Only",
+    category: "General Laundry",
+    description: "Press clean clothes ready to wear.",
+    unit: "kg",
+    unit_price: 100,
+  },
+  {
+    name: "Express Laundry",
+    category: "General Laundry",
+    description: "Priority laundry processing, subject to availability.",
+    unit: "kg",
+    unit_price: 300,
+  },
+  {
+    name: "Shirt / Blouse Dry Cleaning",
+    category: "Dry Cleaning",
+    description: "Professional cleaning for shirts and blouses.",
+    unit: "item",
+    unit_price: 300,
+  },
+  {
+    name: "Trouser Dry Cleaning",
+    category: "Dry Cleaning",
+    description: "Professional cleaning for trousers and jeans.",
+    unit: "item",
+    unit_price: 400,
+  },
+  {
+    name: "Dress Dry Cleaning",
+    category: "Dry Cleaning",
+    description: "Professional cleaning for dresses.",
+    unit: "item",
+    unit_price: 500,
+  },
+  {
+    name: "Blazer / Jacket Dry Cleaning",
+    category: "Dry Cleaning",
+    description: "Specialist cleaning for blazers and jackets.",
+    unit: "item",
+    unit_price: 600,
+  },
+  {
+    name: "Two-Piece Suit Dry Cleaning",
+    category: "Dry Cleaning",
+    description: "Professional dry cleaning for a two-piece suit.",
+    unit: "set",
+    unit_price: 900,
+  },
+  {
+    name: "Three-Piece Suit Dry Cleaning",
+    category: "Dry Cleaning",
+    description: "Professional dry cleaning for a three-piece suit.",
+    unit: "set",
+    unit_price: 1100,
+  },
+  {
+    name: "Duvet 4×6",
+    category: "Bedding & Linen",
+    description: "Cleaning for a standard 4×6 duvet.",
+    unit: "item",
+    unit_price: 500,
+  },
+  {
+    name: "Duvet 5×6",
+    category: "Bedding & Linen",
+    description: "Cleaning for a 5×6 duvet.",
+    unit: "item",
+    unit_price: 600,
+  },
+  {
+    name: "Duvet 6×6",
+    category: "Bedding & Linen",
+    description: "Cleaning for a 6×6 duvet.",
+    unit: "item",
+    unit_price: 800,
+  },
+  {
+    name: "Blanket Cleaning",
+    category: "Bedding & Linen",
+    description: "Cleaning and drying of blankets.",
+    unit: "item",
+    unit_price: 500,
+  },
+  {
+    name: "Bedsheet Cleaning",
+    category: "Bedding & Linen",
+    description: "Cleaning of individual bedsheets.",
+    unit: "item",
+    unit_price: 200,
+  },
+  {
+    name: "Pillow Cleaning",
+    category: "Bedding & Linen",
+    description: "Cleaning and drying of pillows.",
+    unit: "item",
+    unit_price: 350,
+  },
+  {
+    name: "Curtain Cleaning",
+    category: "Curtains",
+    description: "Wash and finish curtains; charged by weight.",
+    unit: "kg",
+    unit_price: 300,
+  },
+  {
+    name: "Sneaker Cleaning",
+    category: "Footwear",
+    description: "Deep cleaning and deodorising for sneakers.",
+    unit: "pair",
+    unit_price: 500,
+  },
+  {
+    name: "Shoe Cleaning",
+    category: "Footwear",
+    description: "Cleaning and polishing of shoes.",
+    unit: "pair",
+    unit_price: 400,
+  },
+  {
+    name: "Carpet Cleaning",
+    category: "Home & Upholstery",
+    description: "Carpet cleaning charged by measured square footage.",
+    unit: "sq_ft",
+    unit_price: 50,
+  },
+  {
+    name: "Sofa / Upholstery Cleaning",
+    category: "Home & Upholstery",
+    description: "Upholstery cleaning charged per seat.",
+    unit: "seat",
+    unit_price: 600,
+  },
 ];
 
 const formatPrice = (value: number) => currency.format(value);
@@ -255,7 +399,9 @@ export function ServicesPage() {
         `/v1/businesses/${business.id}/services`,
         preset,
       );
-      setServices((current) => [...current, response.service].sort((a, b) => a.name.localeCompare(b.name)));
+      setServices((current) =>
+        [...current, response.service].sort((a, b) => a.name.localeCompare(b.name)),
+      );
       toast.success(`${preset.name} added to your catalogue.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to add recommended service.");
@@ -330,18 +476,32 @@ export function ServicesPage() {
       <section className="mb-5 rounded-lg border border-border bg-card p-4 sm:p-5">
         <div className="mb-3">
           <h2 className="text-sm font-semibold">Recommended Kenyan laundry services</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Add common services with indicative KES prices, then edit them to match your business.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Add common services with indicative KES prices, then edit them to match your business.
+          </p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {recommendedServices.map((preset) => {
-            const exists = services.some((service) => service.name.toLowerCase() === preset.name.toLowerCase());
+            const exists = services.some(
+              (service) => service.name.toLowerCase() === preset.name.toLowerCase(),
+            );
             return (
-              <div key={preset.name} className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+              <div
+                key={preset.name}
+                className="flex items-center justify-between gap-3 rounded-md border border-border p-3"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold">{preset.name}</p>
-                  <p className="mt-1 text-[10px] text-muted-foreground">{preset.category} · {formatPrice(preset.unit_price)} / {unitLabels[preset.unit]}</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">
+                    {preset.category} · {formatPrice(preset.unit_price)} / {unitLabels[preset.unit]}
+                  </p>
                 </div>
-                <Button size="sm" variant={exists ? "outline" : "secondary"} disabled={!business || loading || exists} onClick={() => void addRecommendedService(preset)}>
+                <Button
+                  size="sm"
+                  variant={exists ? "outline" : "secondary"}
+                  disabled={!business || loading || exists}
+                  onClick={() => void addRecommendedService(preset)}
+                >
                   {exists ? "Added" : "Add"}
                 </Button>
               </div>
@@ -507,7 +667,11 @@ export function ServicesPage() {
                 onChange={(event) => updateForm("category", event.target.value)}
                 className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
               >
-                {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="block space-y-1.5 text-xs font-medium">
