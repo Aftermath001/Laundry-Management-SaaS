@@ -43,16 +43,16 @@ alter table public.laundry_orders enable row level security;
 alter table public.laundry_payments enable row level security;
 
 create policy "Members with branch access can view orders" on public.laundry_orders
- for select to authenticated using (public.is_business_member(business_id) and public.can_access_branch(branch_id));
+ for select to authenticated using (public.is_business_member(business_id) and public.can_access_branch(business_id, branch_id));
 create policy "Owners admins and branch members can create orders" on public.laundry_orders
- for insert to authenticated with check (public.is_business_member(business_id) and public.can_access_branch(branch_id));
+ for insert to authenticated with check (public.is_business_member(business_id) and public.can_access_branch(business_id, branch_id));
 create policy "Owners admins and branch members can update orders" on public.laundry_orders
- for update to authenticated using (public.is_business_member(business_id) and public.can_access_branch(branch_id))
- with check (public.is_business_member(business_id) and public.can_access_branch(branch_id));
+ for update to authenticated using (public.is_business_member(business_id) and public.can_access_branch(business_id, branch_id))
+ with check (public.is_business_member(business_id) and public.can_access_branch(business_id, branch_id));
 create policy "Members with branch access can view payments" on public.laundry_payments
- for select to authenticated using (public.is_business_member(business_id) and public.can_access_branch(branch_id));
+ for select to authenticated using (public.is_business_member(business_id) and public.can_access_branch(business_id, branch_id));
 create policy "Members with branch access can record payments" on public.laundry_payments
- for insert to authenticated with check (public.is_business_member(business_id) and public.can_access_branch(branch_id));
+ for insert to authenticated with check (public.is_business_member(business_id) and public.can_access_branch(business_id, branch_id));
 
 grant select,insert,update on public.laundry_orders to authenticated;
 grant select,insert on public.laundry_payments to authenticated;

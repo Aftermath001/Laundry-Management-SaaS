@@ -114,8 +114,9 @@ export function OrdersPage() {
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
   const [branchId, setBranchId] = useState("");
-  const [serviceId, setServiceId] = useState("");
-  const [quantity, setQuantity] = useState("1");
+  const [createItems, setCreateItems] = useState<EditableOrderItem[]>([
+    { service_id: "", quantity: "1" },
+  ]);
   const [dueAt, setDueAt] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -143,7 +144,7 @@ export function OrdersPage() {
       setServices(activeServices);
       setOrders(orderResponse.orders ?? []);
       setBranchId((current) => current || activeBranches[0]?.id || "");
-      setServiceId((current) => current || activeServices[0]?.id || "");
+      setCreateItems([{ service_id: activeServices[0]?.id ?? "", quantity: "1" }]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to load orders.");
     } finally {
@@ -162,32 +163,37 @@ export function OrdersPage() {
       (branchFilter === "all" || order.branch_id === branchFilter);
   }), [orders, branches, query, statusFilter, branchFilter]);
 
-  const activeCount = orders.filter((order) => order.status === "processing").length;
+  const activeCount = orders.filter((order) => ["pending", "processing"].includes(order.status)).length;
   const readyCount = orders.filter((order) => order.status === "ready").length;
   const completedCount = orders.filter((order) => ["collected", "delivered"].includes(order.status)).length;
-  const selectedService = services.find((service) => service.id === serviceId);
-  const calculatedTotal = selectedService ? Number(quantity || 0) * selectedService.unit_price : 0;
+  const calculatedTotal = createItems.reduce((total, item) => {
+    const service = services.find((entry) => entry.id === item.service_id);
+    const amount = Number(item.quantity);
+    return total + (service && Number.isFinite(amount) ? service.unit_price * amount : 0);
+  }, 0);
 
   function resetForm() {
     setCustomer("");
     setPhone("");
-    setQuantity("1");
+    setCreateItems([{ service_id: services[0]?.id ?? "", quantity: "1" }]);
     setDueAt("");
     setNotes("");
     setBranchId(branches[0]?.id ?? "");
-    setServiceId(services[0]?.id ?? "");
   }
 
   async function createOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!business || !branchId || !serviceId) {
-      toast.error("Select an active branch and service.");
+    if (!business || !branchId || createItems.length === 0) {
+      toast.error("Select an active branch and at least one service.");
       return;
     }
-    const parsedQuantity = Number(quantity);
-    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0 || parsedQuantity > 100000 ||
-      !Number.isInteger(parsedQuantity * 100)) {
-      toast.error("Enter a valid quantity with up to two decimal places.");
+    const items = createItems.map((item) => ({
+      service_id: item.service_id,
+      quantity: Number(item.quantity),
+    }));
+    if (items.some((item) => !item.service_id || !Number.isFinite(item.quantity) ||
+      item.quantity <= 0 || item.quantity > 100000 || !Number.isInteger(item.quantity * 100))) {
+      toast.error("Check each service and quantity. Quantities support up to two decimal places.");
       return;
     }
     setSaving(true);
@@ -198,7 +204,7 @@ export function OrdersPage() {
         customer_phone: phone.trim(),
         due_at: dueAt ? new Date(dueAt).toISOString() : null,
         notes: notes.trim() || null,
-        items: [{ service_id: serviceId, quantity: parsedQuantity }],
+        items,
       });
       setOrders((current) => [response.order, ...current]);
       setCreateOpen(false);
@@ -242,6 +248,12 @@ export function OrdersPage() {
       service_id: item.service_id,
       quantity: String(item.quantity),
     })));
+  }
+
+  function updateCreateItem(index: number, field: keyof EditableOrderItem, value: string) {
+    setCreateItems((current) => current.map((item, itemIndex) =>
+      itemIndex === index ? { ...item, [field]: value } : item,
+    ));
   }
 
   function updateEditItem(index: number, field: keyof EditableOrderItem, value: string) {
@@ -434,7 +446,7 @@ export function OrdersPage() {
       <Dialog open={createOpen} onOpenChange={(open) => { setCreateOpen(open); if (!open) resetForm(); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Create an order</DialogTitle>
-            <DialogDescription>Choose an active branch and service. The server calculates the final price.</DialogDescription></DialogHeader>
+            <DialogDescription>Add one or more services. The server calculates the final price.</DialogDescription></DialogHeader>
           <form onSubmit={createOrder} className="space-y-4">
             <label className="block space-y-1.5 text-xs font-medium">Customer name
               <Input required minLength={2} maxLength={150} autoFocus value={customer} onChange={(event) => setCustomer(event.target.value)} placeholder="e.g. Grace Wanjiku" />
@@ -447,17 +459,68 @@ export function OrdersPage() {
                 {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
               </select>
             </label>
-            <div className="grid grid-cols-[1fr_110px] gap-3">
-              <label className="block space-y-1.5 text-xs font-medium">Service
-                <select required value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                  {services.map((service) => <option key={service.id} value={service.id}>{service.category} · {service.name} ({formatKES(service.unit_price)}/{unitDisplayNames[service.unit] ?? service.unit})</option>)}
-                </select>
-              </label>
-              <label className="block space-y-1.5 text-xs font-medium">Quantity
-                <Input required type="number" min="0.01" max="100000" step="0.01" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
-              </label>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold">Services and quantities</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setCreateItems((current) => [
+                    ...current,
+                    { service_id: services[0]?.id ?? "", quantity: "1" },
+                  ])}
+                  disabled={!services.length || createItems.length >= 50}
+                >
+                  <Plus className="size-3.5" /> Add service
+                </Button>
+              </div>
+              {createItems.map((item, index) => (
+                <div key={index} className="grid grid-cols-[minmax(0,1fr)_100px_36px] items-end gap-2">
+                  <label className="min-w-0 space-y-1.5 text-xs font-medium">Service
+                    <select
+                      required
+                      value={item.service_id}
+                      onChange={(event) => updateCreateItem(index, "service_id", event.target.value)}
+                      className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs"
+                    >
+                      <option value="">Select service</option>
+                      {services.map((service) => (
+                        <option key={service.id} value={service.id}>
+                          {service.category} · {service.name} · {formatKES(service.unit_price)}/{unitDisplayNames[service.unit] ?? service.unit}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1.5 text-xs font-medium">Quantity
+                    <Input
+                      required
+                      type="number"
+                      min="0.01"
+                      max="100000"
+                      step="0.01"
+                      value={item.quantity}
+                      onChange={(event) => updateCreateItem(index, "quantity", event.target.value)}
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Remove service"
+                    disabled={createItems.length === 1}
+                    onClick={() => setCreateItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              ))}
+              <div className="rounded-md bg-muted/40 px-3 py-2.5 text-xs">
+                <p className="text-[10px] text-muted-foreground">Estimated order total</p>
+                <p className="mt-1 text-right text-base font-semibold">{formatKES(Number.isFinite(calculatedTotal) ? calculatedTotal : 0)}</p>
+                <p className="mt-1 text-[10px] text-muted-foreground">Final amount is calculated using current service prices on the server.</p>
+              </div>
             </div>
-            <div className="rounded-md bg-muted/40 px-3 py-2.5 text-xs"><div className="flex justify-between text-muted-foreground"><span>Estimated total</span><span>{selectedService ? `${formatKES(selectedService.unit_price)} × ${quantity || 0}` : "Select a service"}</span></div><p className="mt-1 text-right text-base font-semibold">{formatKES(Number.isFinite(calculatedTotal) ? calculatedTotal : 0)}</p><p className="mt-1 text-[10px] text-muted-foreground">Final amount is calculated using the current service price on the server.</p></div>
             <label className="block space-y-1.5 text-xs font-medium">Due date (optional)
               <Input type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
             </label>

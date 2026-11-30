@@ -112,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         return;
       }
       if (identity.authorization.primary_role === "platform_admin") {
-        const platformAdminUrl = import.meta.env.VITE_SUPER_ADMIN_URL?.replace(/\\/$/, "");
+        const platformAdminUrl = import.meta.env["VITE_SUPER_ADMIN_URL"]?.replace(/\/$/, "");
         if (platformAdminUrl) {
           window.location.replace(platformAdminUrl);
           return;
