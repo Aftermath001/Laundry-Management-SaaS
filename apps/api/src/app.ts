@@ -11,6 +11,9 @@ import { invitationRoutes } from "./modules/businesses/invitations.routes";
 import { dashboardRoutes } from "./modules/businesses/dashboard.routes";
 import { serviceRoutes } from "./modules/businesses/services.routes";
 import { orderRoutes } from "./modules/businesses/orders.routes";
+import { paymentRoutes } from "./modules/businesses/payments.routes";
+import { customerRoutes } from "./modules/businesses/customers.routes";
+import { platformAdminRoutes } from "./modules/platform-admin/platform-admin.routes";
 
 export async function buildApp() {
   const app = Fastify({
@@ -165,6 +168,9 @@ export async function buildApp() {
   await app.register(dashboardRoutes);
   await app.register(serviceRoutes);
   await app.register(orderRoutes);
+  await app.register(paymentRoutes);
+  await app.register(customerRoutes);
+  await app.register(platformAdminRoutes);
 
   return app;
 }

@@ -4,7 +4,7 @@ import {
   Plus, Printer, Search, Shirt, SlidersHorizontal, Pencil, Trash2,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { AvatarInitials, EmptyState, OrderStatusBadge, PageHeading } from "@/components/shared";
+import { AvatarInitials, EmptyState, PageHeading } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -162,7 +162,7 @@ export function OrdersPage() {
       (branchFilter === "all" || order.branch_id === branchFilter);
   }), [orders, branches, query, statusFilter, branchFilter]);
 
-  const activeCount = orders.filter((order) => !["collected", "delivered", "cancelled"].includes(order.status)).length;
+  const activeCount = orders.filter((order) => order.status === "processing").length;
   const readyCount = orders.filter((order) => order.status === "ready").length;
   const completedCount = orders.filter((order) => ["collected", "delivered"].includes(order.status)).length;
   const selectedService = services.find((service) => service.id === serviceId);
@@ -380,7 +380,7 @@ export function OrdersPage() {
             message={orders.length === 0 ? "Create your first order using an active branch and service." : "Try another customer, order number, branch, or status."} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left">
+            <table className="w-full min-w-[1050px] text-left">
               <thead><tr className="border-b border-border bg-muted/40 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 <th className="px-5 py-3">Order</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Service</th>
                 <th className="px-3 py-3">Branch</th><th className="px-3 py-3">Due</th><th className="px-3 py-3">Status</th>
@@ -394,19 +394,27 @@ export function OrdersPage() {
                       <AvatarInitials name={order.customer_name} initials={initials(order.customer_name)} className="size-8 text-[9px]" />
                       <div><p className="whitespace-nowrap text-xs font-medium">{order.customer_name}</p><p className="text-[10px] text-muted-foreground">{order.customer_phone}</p></div>
                     </div></td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">
-                      {order.items.map((item) => `${item.category ? `${item.category}: ` : ""}${item.service_name} · ${item.quantity} ${unitDisplayNames[item.unit] ?? item.unit}`).join(", ") || "—"}
+                    <td className="max-w-[320px] px-3 py-3.5 align-top">
+                      <div className="flex max-w-[300px] flex-col gap-1.5">
+                        {order.items.length ? order.items.map((item) => (
+                          <div key={item.id} className="rounded-md bg-muted/50 px-2 py-1.5 text-xs leading-4">
+                            <p className="font-medium text-foreground">{item.service_name}</p>
+                            <p className="mt-0.5 text-[10px] text-muted-foreground">
+                              {item.category || "General Laundry"} · {item.quantity} {unitDisplayNames[item.unit] ?? item.unit}
+                            </p>
+                          </div>
+                        )) : <span className="text-xs text-muted-foreground">—</span>}
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{branches.find((branch) => branch.id === order.branch_id)?.name ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">{dateTime(order.due_at)}</td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-3.5 align-top">
                       <select aria-label={`Update status for ${order.order_number}`} value={order.status}
                         disabled={updatingOrderId === order.id}
                         onChange={(event) => void updateStatus(order, event.target.value as ApiStatus)}
-                        className="max-w-[155px] cursor-pointer appearance-none bg-transparent text-xs outline-none disabled:opacity-50">
+                        className="h-8 w-[150px] max-w-full cursor-pointer rounded-md border border-input bg-background px-2 text-[11px] font-medium outline-none focus:ring-2 focus:ring-ring disabled:opacity-50">
                         {statusOptions.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
                       </select>
-                      <div className="mt-1"><OrderStatusBadge status={statusLabel(order.status)} /></div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-right text-xs font-semibold">{formatKES(Number(order.total_amount))}</td>
                     <td className="px-5 py-3.5 text-right"><Button variant="ghost" size="icon" aria-label={`View details for ${order.order_number}`}

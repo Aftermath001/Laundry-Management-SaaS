@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
+  CreditCard,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
@@ -25,7 +26,7 @@ import { apiClient } from "@/services/api-client";
 
 const navigation: {
   label: string;
-  to: "/" | "/orders" | "/branches" | "/employees" | "/services";
+  to: "/" | "/orders" | "/branches" | "/employees" | "/services" | "/payments" | "/customers";
   icon: LucideIcon;
   count?: string;
 }[] = [
@@ -33,7 +34,9 @@ const navigation: {
   { label: "Orders", to: "/orders", icon: Shirt, count: "18" },
   { label: "Branches", to: "/branches", icon: Store },
   { label: "Services", to: "/services", icon: PackageCheck },
+  { label: "Payments", to: "/payments", icon: CreditCard },
   { label: "Team", to: "/employees", icon: UsersRound },
+  { label: "Customers", to: "/customers", icon: UsersRound },
 ] as const;
 
 type AuthStatus = "checking" | "authenticated" | "unauthenticated" | "error";
@@ -109,10 +112,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         return;
       }
       if (identity.authorization.primary_role === "platform_admin") {
+        const platformAdminUrl = import.meta.env.VITE_SUPER_ADMIN_URL?.replace(/\\/$/, "");
+        if (platformAdminUrl) {
+          window.location.replace(platformAdminUrl);
+          return;
+        }
         setRole("platform_admin");
         setAuthStatus("authenticated");
         setAuthError(
-          "Platform administrator access is recognized. The platform administration portal is not yet available.",
+          "Your platform administrator role is verified. Configure VITE_SUPER_ADMIN_URL to open the dedicated platform administration app.",
         );
         return;
       }
@@ -138,11 +146,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     role === "owner" || role === "admin"
       ? true
       : role === "manager"
-        ? item.to === "/" || item.to === "/orders"
+        ? item.to === "/" || item.to === "/orders" || item.to === "/payments" || item.to === "/customers"
         : role === "staff"
-          ? item.to === "/orders"
+          ? item.to === "/orders" || item.to === "/customers"
           : false,
   );
+
+  const mobileNavigation = roleNavigation.slice(0, 5);
 
   useEffect(() => {
     if (authStatus !== "authenticated" || role === "unassigned" || role === "platform_admin")
@@ -311,16 +321,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav
             className={cn(
               "fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur lg:hidden",
-              roleNavigation.length >= 5
+              mobileNavigation.length >= 5
                 ? "grid-cols-5"
-                : roleNavigation.length === 4
+                : mobileNavigation.length === 4
                   ? "grid-cols-4"
-                  : roleNavigation.length === 3
+                  : mobileNavigation.length === 3
                     ? "grid-cols-3"
                     : "grid-cols-2",
             )}
           >
-            {roleNavigation.map(({ label, to, icon: Icon }) => (
+            {mobileNavigation.map(({ label, to, icon: Icon }) => (
               <Link
                 key={to}
                 to={to}
