@@ -112,10 +112,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         return;
       }
       if (identity.authorization.primary_role === "platform_admin") {
+        const platformAdminUrl = import.meta.env.VITE_SUPER_ADMIN_URL?.replace(/\\/$/, "");
+        if (platformAdminUrl) {
+          window.location.replace(platformAdminUrl);
+          return;
+        }
         setRole("platform_admin");
         setAuthStatus("authenticated");
         setAuthError(
-          "Platform administrator access is recognized. The platform administration portal is not yet available.",
+          "Your platform administrator role is verified. Configure VITE_SUPER_ADMIN_URL to open the dedicated platform administration app.",
         );
         return;
       }
