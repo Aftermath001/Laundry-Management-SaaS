@@ -26,7 +26,7 @@ import { apiClient } from "@/services/api-client";
 
 const navigation: {
   label: string;
-  to: "/" | "/orders" | "/branches" | "/employees" | "/services" | "/payments";
+  to: "/" | "/orders" | "/branches" | "/employees" | "/services" | "/payments" | "/customers";
   icon: LucideIcon;
   count?: string;
 }[] = [
@@ -36,6 +36,7 @@ const navigation: {
   { label: "Services", to: "/services", icon: PackageCheck },
   { label: "Payments", to: "/payments", icon: CreditCard },
   { label: "Team", to: "/employees", icon: UsersRound },
+  { label: "Customers", to: "/customers", icon: UsersRound },
 ] as const;
 
 type AuthStatus = "checking" | "authenticated" | "unauthenticated" | "error";
@@ -140,9 +141,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     role === "owner" || role === "admin"
       ? true
       : role === "manager"
-        ? item.to === "/" || item.to === "/orders" || item.to === "/payments"
+        ? item.to === "/" || item.to === "/orders" || item.to === "/payments" || item.to === "/customers"
         : role === "staff"
-          ? item.to === "/orders"
+          ? item.to === "/orders" || item.to === "/customers"
           : false,
   );
 
