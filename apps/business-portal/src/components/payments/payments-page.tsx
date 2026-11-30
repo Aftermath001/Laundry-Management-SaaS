@@ -144,7 +144,7 @@ export function PaymentsPage() {
     event.preventDefault();
     if (!business || !selectedOrder) return;
     const parsedAmount = Number(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || !Number.isInteger(parsedAmount * 100)) {
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || Math.abs(parsedAmount * 100 - Math.round(parsedAmount * 100)) >= 1e-8) {
       toast.error("Enter a valid payment amount with up to two decimal places.");
       return;
     }
