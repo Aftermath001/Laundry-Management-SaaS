@@ -54,12 +54,12 @@ create or replace function public.set_laundry_customer_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $customer_updated_at$
 begin
   new.updated_at := now();
   return new;
 end;
-$;
+$customer_updated_at$;
 
 drop trigger if exists laundry_customers_set_updated_at
 on public.laundry_customers;
