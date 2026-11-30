@@ -147,6 +147,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           : false,
   );
 
+  const mobileNavigation = roleNavigation.slice(0, 5);
+
   useEffect(() => {
     if (authStatus !== "authenticated" || role === "unassigned" || role === "platform_admin")
       return;
@@ -314,18 +316,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav
             className={cn(
               "fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur lg:hidden",
-              roleNavigation.length >= 6
-                ? "grid-cols-6"
-                : roleNavigation.length === 5
-                  ? "grid-cols-5"
-                : roleNavigation.length === 4
+              mobileNavigation.length >= 5
+                ? "grid-cols-5"
+                : mobileNavigation.length === 4
                   ? "grid-cols-4"
-                  : roleNavigation.length === 3
+                  : mobileNavigation.length === 3
                     ? "grid-cols-3"
                     : "grid-cols-2",
             )}
           >
-            {roleNavigation.map(({ label, to, icon: Icon }) => (
+            {mobileNavigation.map(({ label, to, icon: Icon }) => (
               <Link
                 key={to}
                 to={to}
