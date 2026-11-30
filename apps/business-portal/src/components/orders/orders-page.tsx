@@ -606,7 +606,7 @@ export function OrdersPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold">Services and quantities</p>
-                  <Button type="button" size="sm" variant="outline" onClick={() => setEditItems((current) => [...current, { service_id: services[0]?.id ?? "", quantity: "1" }])} disabled={!services.length}>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setEditItems((current) => [...current, { service_id: services[0]?.id ?? "", quantity: "1" }])} disabled={!services.length || editItems.length >= 50}>
                     <Plus className="size-3.5" /> Add service
                   </Button>
                 </div>
