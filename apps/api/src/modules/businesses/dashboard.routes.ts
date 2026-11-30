@@ -17,7 +17,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
       request.log.error(membershipError);
       return reply.code(500).send({success:false,message:"Unable to verify business membership."});
     }
-    if (!membership || !["owner","admin"].includes(membership.role)) {
+    if (!membership || !["owner","admin","manager"].includes(membership.role)) {
       return reply.code(403).send({success:false,message:"Business dashboard access denied."});
     }
 
