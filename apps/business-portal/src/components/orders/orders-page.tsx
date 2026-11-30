@@ -192,7 +192,7 @@ export function OrdersPage() {
       quantity: Number(item.quantity),
     }));
     if (items.some((item) => !item.service_id || !Number.isFinite(item.quantity) ||
-      item.quantity <= 0 || item.quantity > 100000 || !Number.isInteger(item.quantity * 100))) {
+      item.quantity <= 0 || item.quantity > 100000 || Math.abs(item.quantity * 100 - Math.round(item.quantity * 100)) >= 1e-8)) {
       toast.error("Check each service and quantity. Quantities support up to two decimal places.");
       return;
     }
