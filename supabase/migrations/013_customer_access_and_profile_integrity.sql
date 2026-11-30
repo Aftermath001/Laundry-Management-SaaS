@@ -23,6 +23,50 @@ using (
   )
 );
 
+-- Platform administrators need read-only tenant visibility for support dashboards.
+drop policy if exists "Members with branch access can view orders"
+on public.laundry_orders;
+create policy "Members and platform admins can view orders"
+on public.laundry_orders
+for select to authenticated
+using (
+  public.is_platform_admin()
+  or (
+    public.is_business_member(business_id)
+    and public.can_access_branch(business_id, branch_id)
+  )
+);
+
+drop policy if exists "Members with branch access can view payments"
+on public.laundry_payments;
+create policy "Members and platform admins can view payments"
+on public.laundry_payments
+for select to authenticated
+using (
+  public.is_platform_admin()
+  or (
+    public.is_business_member(business_id)
+    and public.can_access_branch(business_id, branch_id)
+  )
+);
+
+create or replace function public.set_laundry_customer_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  new.updated_at := now();
+  return new;
+end;
+$;
+
+drop trigger if exists laundry_customers_set_updated_at
+on public.laundry_customers;
+create trigger laundry_customers_set_updated_at
+before update on public.laundry_customers
+for each row execute function public.set_laundry_customer_updated_at();
+
 -- Keep manually maintained customer profiles intact when an order is created
 -- with an already-known phone number.
 create or replace function public.sync_laundry_order_customer()
