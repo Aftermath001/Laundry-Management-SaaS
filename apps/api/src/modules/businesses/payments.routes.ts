@@ -8,7 +8,7 @@ const businessParamsSchema = z.object({
 const createPaymentSchema = z.object({
   order_id: z.string().uuid(),
   amount: z.number().finite().positive().max(100000000).refine(
-    (value) => Number.isInteger(value * 100),
+    (value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8,
     { message: "Payment amount can have at most two decimal places." },
   ),
   method: z.enum(["cash", "mpesa", "card", "bank_transfer", "other"]),
