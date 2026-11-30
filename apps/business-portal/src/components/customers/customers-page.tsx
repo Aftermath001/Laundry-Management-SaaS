@@ -34,6 +34,8 @@ export function CustomersPage() {
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Customer | null>(null);
   const [history, setHistory] = useState<Order[]>([]);
@@ -44,7 +46,7 @@ export function CustomersPage() {
 
   const canManage = role === "owner" || role === "admin";
 
-  async function loadCustomers(search = appliedQuery) {
+  async function loadCustomers(search = appliedQuery, pageNumber = page) {
     setLoading(true);
     try {
       const [businessResponse, identity] = await Promise.all([
@@ -59,10 +61,15 @@ export function CustomersPage() {
         return;
       }
       const suffix = search ? `&search=${encodeURIComponent(search)}` : "";
-      const response = await apiClient.get<{ customers: Customer[] }>(
-        `/v1/businesses/${currentBusiness.id}/customers?page=1&limit=100${suffix}`,
+      const response = await apiClient.get<{
+        customers: Customer[];
+        pagination: { page: number; total_pages: number };
+      }>(
+        `/v1/businesses/${currentBusiness.id}/customers?page=${pageNumber}&limit=25${suffix}`,
       );
       setCustomers(response.customers ?? []);
+      setPage(response.pagination?.page ?? pageNumber);
+      setTotalPages(Math.max(response.pagination?.total_pages ?? 1, 1));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to load customers.");
     } finally {
@@ -145,7 +152,7 @@ export function CustomersPage() {
   function searchCustomers(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAppliedQuery(query.trim());
-    void loadCustomers(query.trim());
+    void loadCustomers(query.trim(), 1);
   }
 
   return (
@@ -215,6 +222,15 @@ export function CustomersPage() {
                 </tr>
               ))}</tbody>
             </table>
+          </div>
+        )}
+        {!loading && customers.length > 0 && (
+          <div className="flex items-center justify-between border-t border-border px-4 py-3">
+            <p className="text-[11px] text-muted-foreground">Page {page} of {totalPages}</p>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" className="h-8" disabled={page <= 1} onClick={() => void loadCustomers(appliedQuery, page - 1)}>Previous</Button>
+              <Button size="sm" variant="outline" className="h-8" disabled={page >= totalPages} onClick={() => void loadCustomers(appliedQuery, page + 1)}>Next</Button>
+            </div>
           </div>
         )}
       </section>
