@@ -166,10 +166,10 @@ export function CustomersPage() {
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "Customers", value: customers.length, icon: UsersRound },
-          { label: "Orders", value: customers.reduce((sum, item) => sum + item.total_orders, 0), icon: ClipboardList },
-          { label: "Paid", value: money(customers.reduce((sum, item) => sum + Number(item.lifetime_spending), 0)), icon: Wallet },
-          { label: "Outstanding", value: money(customers.reduce((sum, item) => sum + Number(item.outstanding_balance), 0)), icon: Wallet },
+          { label: "Customers on page", value: customers.length, icon: UsersRound },
+          { label: "Orders on page", value: customers.reduce((sum, item) => sum + item.total_orders, 0), icon: ClipboardList },
+          { label: "Paid on page", value: money(customers.reduce((sum, item) => sum + Number(item.lifetime_spending), 0)), icon: Wallet },
+          { label: "Outstanding on page", value: money(customers.reduce((sum, item) => sum + Number(item.outstanding_balance), 0)), icon: Wallet },
         ].map(({ label, value, icon: Icon }) => (
           <div key={label} className="rounded-lg border border-border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground"><Icon className="size-4" /><span className="text-xs">{label}</span></div>
