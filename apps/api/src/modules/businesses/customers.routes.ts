@@ -333,23 +333,74 @@ export async function customerRoutes(app: FastifyInstance) {
         return reply.code(403).send({ success: false, message: "Only business owners and admins can edit customer records." });
       }
 
-      const updates = { ...body.data } as Record<string, unknown>;
-      if (typeof updates.phone === "string") {
-        const normalized = updates.phone.replace(/[^0-9]/g, "");
-        if (!normalized) return reply.code(400).send({ success: false, message: "Enter a valid customer phone number." });
-        updates.phone_normalized = normalized;
+      const { data: existingCustomer, error: existingError } = await request.supabase
+        .from("laundry_customers")
+        .select("id, full_name, phone, email, notes")
+        .eq("id", params.data.customerId)
+        .eq("business_id", params.data.businessId)
+        .maybeSingle();
+
+      if (existingError) {
+        request.log.error(existingError);
+        return reply.code(500).send({ success: false, message: "Unable to retrieve customer." });
+      }
+      if (!existingCustomer) {
+        return reply.code(404).send({ success: false, message: "Customer not found." });
       }
 
-      const { data: customer, error } = await request.supabase
-        .from("laundry_customers").update(updates)
-        .eq("id", params.data.customerId).eq("business_id", params.data.businessId)
-        .select("id, business_id, full_name, phone, email, notes, created_at, updated_at").maybeSingle();
-      if (error) {
-        if (error.code === "23505") return reply.code(409).send({ success: false, message: "A customer with this phone number already exists in this business." });
-        request.log.error(error);
+      const profile = {
+        full_name: body.data.full_name ?? existingCustomer.full_name,
+        phone: body.data.phone ?? existingCustomer.phone,
+        email: body.data.email === undefined ? existingCustomer.email : body.data.email,
+        notes: body.data.notes === undefined ? existingCustomer.notes : body.data.notes,
+      };
+
+      const phoneNormalized = profile.phone.replace(/[^0-9]/g, "");
+      if (!phoneNormalized) {
+        return reply.code(400).send({ success: false, message: "Enter a valid customer phone number." });
+      }
+
+      const { error: updateError } = await request.supabase.rpc(
+        "update_laundry_customer_profile",
+        {
+          p_business_id: params.data.businessId,
+          p_customer_id: params.data.customerId,
+          p_full_name: profile.full_name,
+          p_phone: profile.phone,
+          p_email: profile.email,
+          p_notes: profile.notes,
+        },
+      );
+
+      if (updateError) {
+        if (updateError.code === "23505") {
+          return reply.code(409).send({ success: false, message: "A customer with this phone number already exists in this business." });
+        }
+        if (updateError.code === "42501") {
+          return reply.code(403).send({ success: false, message: updateError.message });
+        }
+        if (updateError.code === "P0002") {
+          return reply.code(404).send({ success: false, message: "Customer not found." });
+        }
+        if (updateError.code === "22023") {
+          return reply.code(400).send({ success: false, message: updateError.message });
+        }
+        request.log.error(updateError);
         return reply.code(500).send({ success: false, message: "Unable to update customer." });
       }
-      if (!customer) return reply.code(404).send({ success: false, message: "Customer not found." });
+
+      const { data: customer, error: customerError } = await request.supabase
+        .from("laundry_customers")
+        .select("id, business_id, full_name, phone, email, notes, created_at, updated_at")
+        .eq("id", params.data.customerId)
+        .eq("business_id", params.data.businessId)
+        .single();
+
+      if (customerError) {
+        request.log.error(customerError);
+        return reply.code(500).send({ success: false, message: "Customer was updated but could not be retrieved." });
+      }
+
       return { success: true, customer };
     },
   );
