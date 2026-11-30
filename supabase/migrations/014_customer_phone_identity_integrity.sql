@@ -16,7 +16,7 @@ set search_path = ''
 as $customer_profile_update$
 declare
   normalized_phone text;
-  previous_normalized_phone text;
+  previous_phone text;
 begin
   if (select auth.uid()) is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -42,8 +42,8 @@ begin
       using errcode = '22023';
   end if;
 
-  select phone_normalized
-    into previous_normalized_phone
+  select phone
+    into previous_phone
   from public.laundry_customers
   where id = p_customer_id
     and business_id = p_business_id
@@ -64,7 +64,7 @@ begin
 
   -- Keep historical orders attached to this customer when their contact number changes.
   -- The existing order sync trigger resolves the new number to this same customer row.
-  if previous_normalized_phone <> normalized_phone then
+  if previous_phone is distinct from trim(p_phone) then
     update public.laundry_orders
     set customer_phone = trim(p_phone)
     where business_id = p_business_id
