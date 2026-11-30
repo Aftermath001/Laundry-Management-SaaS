@@ -1,8 +1,8 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 async function requirePlatformAdmin(
-  request: Parameters<Parameters<FastifyInstance["get"]>[1]>[0],
-  reply: Parameters<Parameters<FastifyInstance["get"]>[1]>[1],
+  request: FastifyRequest,
+  reply: FastifyReply,
 ) {
   if (!request.supabase || !request.user) {
     await reply.code(401).send({ success: false, message: "Authentication required." });
