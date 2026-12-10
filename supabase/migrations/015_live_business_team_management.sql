@@ -49,7 +49,6 @@ begin
   left join public.branch_members brm
     on brm.business_id = bm.business_id
    and brm.user_id = bm.user_id
-   and brm.status = 'active'
   left join public.branches b
     on b.id = brm.branch_id
    and b.business_id = bm.business_id
@@ -142,7 +141,7 @@ begin
 
   if p_role in ('manager', 'staff') then
     insert into public.branch_members (business_id, branch_id, user_id, assigned_by, status)
-    select p_business_id, branch_id, target.user_id, (select auth.uid()), 'active'
+    select p_business_id, branch_id, target.user_id, (select auth.uid()), target.status
     from unnest(p_branch_ids) as selected(branch_id);
   end if;
 end;
@@ -200,6 +199,12 @@ begin
   update public.business_members
   set status = p_status
   where id = p_member_id and business_id = p_business_id;
+
+  -- Branch access is checked independently by is_branch_member(); mirror the
+  -- membership state so a suspended user cannot keep branch-level access.
+  update public.branch_members
+  set status = p_status, updated_at = now()
+  where business_id = p_business_id and user_id = target.user_id;
 end;
 $$;
 
