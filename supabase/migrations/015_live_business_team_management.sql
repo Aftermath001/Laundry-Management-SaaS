@@ -143,7 +143,7 @@ begin
   if p_role in ('manager', 'staff') then
     insert into public.branch_members (business_id, branch_id, user_id, assigned_by, status)
     select p_business_id, branch_id, target.user_id, (select auth.uid()), 'active'
-    from unnest(p_branch_ids) as branch_id;
+    from unnest(p_branch_ids) as selected(branch_id);
   end if;
 end;
 $$;
