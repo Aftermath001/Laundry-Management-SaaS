@@ -88,7 +88,6 @@ export function EmployeesPage() {
   const [roleFilter, setRoleFilter] = useState("all");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<TeamRole>("staff");
   const [inviteBranch, setInviteBranch] = useState("");
@@ -204,7 +203,6 @@ export function EmployeesPage() {
       } else {
         toast.success(result.message);
       }
-      setName("");
       setEmail("");
       setInviteRole("staff");
       setInviteBranch("");
@@ -508,10 +506,6 @@ export function EmployeesPage() {
           </DialogHeader>
           <form onSubmit={inviteEmployee} className="space-y-4">
             <label className="block space-y-1.5 text-xs font-medium">
-              Full name (for your reference)
-              <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Grace Njeri" />
-            </label>
-            <label className="block space-y-1.5 text-xs font-medium">
               Email address
               <Input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@business.com" />
             </label>
@@ -564,7 +558,7 @@ export function EmployeesPage() {
               {editRole !== "admin" && (
                 <fieldset className="space-y-2">
                   <legend className="text-xs font-medium">Branch assignments</legend>
-                  {branches.filter((branch) => true).map((branch) => (
+                  {branches.map((branch) => (
                     <label key={branch.id} className="flex items-center gap-2 text-xs">
                       <input
                         type="checkbox"
