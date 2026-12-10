@@ -70,7 +70,7 @@ const roleOptions: { value: TeamRole; label: string }[] = [
 function initials(name: string) {
   return name
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0] ?? "")
     .join("")
