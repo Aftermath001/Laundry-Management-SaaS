@@ -30,7 +30,7 @@ import { apiClient } from "@/services/api-client";
 import { toast } from "sonner";
 
 type Role = "owner" | "admin" | "manager" | "staff";
-type Branch = { id: string; name: string; code?: string | null };
+type Branch = { id: string; name: string; code?: string | null; status?: "active" | "inactive" };
 type TeamMember = {
   member_id: string;
   user_id: string;
@@ -128,7 +128,7 @@ export function EmployeesPage() {
         setBusiness(currentBusiness);
         setMembers(teamResponse.members ?? []);
         setInvitations(invitationResponse.invitations ?? []);
-        setBranches(branchResponse.branches ?? []);
+        setBranches((branchResponse.branches ?? []).filter((branch) => branch.status === "active"));
         setCanManageAdmins(identityResponse.authorization?.primary_role === "owner");
       } catch (error) {
         if (active) {
