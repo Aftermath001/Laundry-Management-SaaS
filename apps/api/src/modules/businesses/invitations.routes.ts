@@ -48,7 +48,7 @@ export async function invitationRoutes(app: FastifyInstance) {
           request.log.error(branchError);
           return reply.code(500).send({ success: false, message: "Unable to retrieve invitation branches." });
         }
-        branchNames = new Map((branches ?? []).map((item) => [item.id, item.name]));
+        branchNames = new Map<string, string>((branches ?? []).map((item) => [item.id, item.name] as const));
       }
 
       return {
