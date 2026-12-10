@@ -84,6 +84,7 @@ export function EmployeesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [canManageAdmins, setCanManageAdmins] = useState(false);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -111,7 +112,7 @@ export function EmployeesPage() {
           }
           return;
         }
-        const [teamResponse, invitationResponse, branchResponse] = await Promise.all([
+        const [teamResponse, invitationResponse, branchResponse, identityResponse] = await Promise.all([
           apiClient.get<{ members: TeamMember[] }>(
             `/v1/businesses/${currentBusiness.id}/team-members`,
           ),
@@ -121,12 +122,14 @@ export function EmployeesPage() {
           apiClient.get<{ branches: Branch[] }>(
             `/v1/businesses/${currentBusiness.id}/branches`,
           ),
+          apiClient.get<{ authorization?: { primary_role?: string } }>("/v1/auth/me"),
         ]);
         if (!active) return;
         setBusiness(currentBusiness);
         setMembers(teamResponse.members ?? []);
         setInvitations(invitationResponse.invitations ?? []);
         setBranches(branchResponse.branches ?? []);
+        setCanManageAdmins(identityResponse.authorization?.primary_role === "owner");
       } catch (error) {
         if (active) {
           toast.error(error instanceof Error ? error.message : "Unable to load team members.");
@@ -427,7 +430,7 @@ export function EmployeesPage() {
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        {member.role === "owner" ? (
+                        {member.role === "owner" || (member.role === "admin" && !canManageAdmins) ? (
                           <span className="text-[11px] text-muted-foreground">Protected owner</span>
                         ) : (
                           <div className="inline-flex items-center gap-1">
@@ -516,7 +519,7 @@ export function EmployeesPage() {
                 onChange={(event) => setInviteRole(event.target.value as TeamRole)}
                 className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
               >
-                {roleOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {roleOptions.filter((option) => option.value !== "admin" || canManageAdmins).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </label>
             {inviteRole !== "admin" && (
