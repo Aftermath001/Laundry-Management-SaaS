@@ -8,6 +8,7 @@ import { registerAuth } from "./plugins/auth";
 import { supabaseRoutes } from "./routes/supabase";
 import { businessRoutes } from "./modules/businesses/businesses.routes";
 import { invitationRoutes } from "./modules/businesses/invitations.routes";
+import { teamRoutes } from "./modules/businesses/team.routes";
 import { dashboardRoutes } from "./modules/businesses/dashboard.routes";
 import { serviceRoutes } from "./modules/businesses/services.routes";
 import { orderRoutes } from "./modules/businesses/orders.routes";
@@ -165,6 +166,7 @@ export async function buildApp() {
   // Business management routes
   await app.register(businessRoutes);
   await app.register(invitationRoutes);
+  await app.register(teamRoutes);
   await app.register(dashboardRoutes);
   await app.register(serviceRoutes);
   await app.register(orderRoutes);
