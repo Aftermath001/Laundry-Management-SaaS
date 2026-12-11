@@ -112,18 +112,17 @@ export function EmployeesPage() {
           }
           return;
         }
-        const [teamResponse, invitationResponse, branchResponse, identityResponse] = await Promise.all([
-          apiClient.get<{ members: TeamMember[] }>(
-            `/v1/businesses/${currentBusiness.id}/team-members`,
-          ),
-          apiClient.get<{ invitations: Invitation[] }>(
-            `/v1/businesses/${currentBusiness.id}/invitations`,
-          ),
-          apiClient.get<{ branches: Branch[] }>(
-            `/v1/businesses/${currentBusiness.id}/branches`,
-          ),
-          apiClient.get<{ authorization?: { primary_role?: string } }>("/v1/auth/me"),
-        ]);
+        const [teamResponse, invitationResponse, branchResponse, identityResponse] =
+          await Promise.all([
+            apiClient.get<{ members: TeamMember[] }>(
+              `/v1/businesses/${currentBusiness.id}/team-members`,
+            ),
+            apiClient.get<{ invitations: Invitation[] }>(
+              `/v1/businesses/${currentBusiness.id}/invitations`,
+            ),
+            apiClient.get<{ branches: Branch[] }>(`/v1/businesses/${currentBusiness.id}/branches`),
+            apiClient.get<{ authorization?: { primary_role?: string } }>("/v1/auth/me"),
+          ]);
         if (!active) return;
         setBusiness(currentBusiness);
         setMembers(teamResponse.members ?? []);
@@ -158,9 +157,7 @@ export function EmployeesPage() {
   );
 
   const activeCount = members.filter((member) => member.status === "active").length;
-  const pendingInvitations = invitations.filter(
-    (invitation) => invitation.status === "pending",
-  );
+  const pendingInvitations = invitations.filter((invitation) => invitation.status === "pending");
 
   async function refreshTeam() {
     if (!business) return;
@@ -178,7 +175,7 @@ export function EmployeesPage() {
 
   async function inviteEmployee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!business || !name.trim() || !email.trim()) {
+    if (!business || !email.trim()) {
       toast.error("Complete the invitation details first.");
       return;
     }
@@ -201,7 +198,10 @@ export function EmployeesPage() {
           await navigator.clipboard.writeText(result.invitation_url);
           toast.success("Invitation link created and copied. Send it to the team member.");
         } catch {
-          window.prompt("Copy this invitation link and send it to the team member:", result.invitation_url);
+          window.prompt(
+            "Copy this invitation link and send it to the team member:",
+            result.invitation_url,
+          );
         }
       } else {
         toast.success(result.message);
@@ -256,7 +256,11 @@ export function EmployeesPage() {
     if (!business) return;
     const nextStatus = member.status === "active" ? "suspended" : "active";
     const action = nextStatus === "suspended" ? "suspend" : "reactivate";
-    if (!window.confirm(`${action === "suspend" ? "Suspend" : "Reactivate"} ${member.full_name || member.email || "this member"}?`)) {
+    if (
+      !window.confirm(
+        `${action === "suspend" ? "Suspend" : "Reactivate"} ${member.full_name || member.email || "this member"}?`,
+      )
+    ) {
       return;
     }
     setSaving(true);
@@ -300,10 +304,19 @@ export function EmployeesPage() {
         description="Manage business memberships, roles, branch assignments, and invitations."
         action={
           <div className="flex gap-2">
-            <Button variant="outline" className="h-9" onClick={() => void refreshTeam()} disabled={loading || saving}>
+            <Button
+              variant="outline"
+              className="h-9"
+              onClick={() => void refreshTeam()}
+              disabled={loading || saving}
+            >
               <RefreshCw className="size-4" /> Refresh
             </Button>
-            <Button className="h-9" onClick={() => setInviteOpen(true)} disabled={!business || loading}>
+            <Button
+              className="h-9"
+              onClick={() => setInviteOpen(true)}
+              disabled={!business || loading}
+            >
               <UserRoundPlus className="size-4" /> Invite member
             </Button>
           </div>
@@ -372,7 +385,9 @@ export function EmployeesPage() {
               >
                 <option value="all">All roles</option>
                 {Object.entries(roleLabels).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
                 ))}
               </select>
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -385,7 +400,10 @@ export function EmployeesPage() {
             <Loader2 className="size-4 animate-spin" /> Loading team members…
           </div>
         ) : !business ? (
-          <EmptyState title="No business found" message="Your account is not linked to an active business." />
+          <EmptyState
+            title="No business found"
+            message="Your account is not linked to an active business."
+          />
         ) : filteredMembers.length === 0 ? (
           <EmptyState title="No team members found" message="Try another search or role filter." />
         ) : (
@@ -403,42 +421,71 @@ export function EmployeesPage() {
               <tbody>
                 {filteredMembers.map((member) => {
                   const memberName = member.full_name || member.email || "Team member";
-                  const branchLabel = member.role === "owner" || member.role === "admin"
-                    ? "All branches"
-                    : member.branches.map((branch) => branch.name).join(", ") || "No branch assigned";
+                  const branchLabel =
+                    member.role === "owner" || member.role === "admin"
+                      ? "All branches"
+                      : member.branches.map((branch) => branch.name).join(", ") ||
+                        "No branch assigned";
                   return (
-                    <tr key={member.member_id} className="border-b border-border last:border-0 hover:bg-muted/30">
+                    <tr
+                      key={member.member_id}
+                      className="border-b border-border last:border-0 hover:bg-muted/30"
+                    >
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <AvatarInitials name={memberName} initials={initials(memberName)} />
                           <div>
                             <p className="text-xs font-semibold">{memberName}</p>
-                            <p className="mt-1 text-[10px] text-muted-foreground">{member.email ?? "No email available"}</p>
+                            <p className="mt-1 text-[10px] text-muted-foreground">
+                              {member.email ?? "No email available"}
+                            </p>
                           </div>
                         </div>
                       </td>
                       <td className="px-3 py-3.5">
                         <span className="inline-flex items-center gap-1.5 text-xs">
-                          <ShieldCheck className="size-3.5 text-primary" /> {roleLabels[member.role]}
+                          <ShieldCheck className="size-3.5 text-primary" />{" "}
+                          {roleLabels[member.role]}
                         </span>
                       </td>
-                      <td className="max-w-[240px] px-3 py-3.5 text-xs text-muted-foreground">{branchLabel}</td>
+                      <td className="max-w-[240px] px-3 py-3.5 text-xs text-muted-foreground">
+                        {branchLabel}
+                      </td>
                       <td className="px-3 py-3.5">
-                        <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${member.status === "active" ? "text-success" : "text-muted-foreground"}`}>
-                          <span className={`size-1.5 rounded-full ${member.status === "active" ? "bg-success" : "bg-muted-foreground"}`} />
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${member.status === "active" ? "text-success" : "text-muted-foreground"}`}
+                        >
+                          <span
+                            className={`size-1.5 rounded-full ${member.status === "active" ? "bg-success" : "bg-muted-foreground"}`}
+                          />
                           {member.status === "active" ? "Active" : "Suspended"}
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        {member.role === "owner" || (member.role === "admin" && !canManageAdmins) ? (
+                        {member.role === "owner" ||
+                        (member.role === "admin" && !canManageAdmins) ? (
                           <span className="text-[11px] text-muted-foreground">Protected owner</span>
                         ) : (
                           <div className="inline-flex items-center gap-1">
-                            <Button variant="outline" size="sm" disabled={saving} onClick={() => openEdit(member)}>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={saving}
+                              onClick={() => openEdit(member)}
+                            >
                               <Pencil className="size-3.5" /> Edit access
                             </Button>
-                            <Button variant="ghost" size="sm" disabled={saving} onClick={() => void toggleMemberStatus(member)}>
-                              {member.status === "active" ? <X className="size-3.5" /> : <Check className="size-3.5" />}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={saving}
+                              onClick={() => void toggleMemberStatus(member)}
+                            >
+                              {member.status === "active" ? (
+                                <X className="size-3.5" />
+                              ) : (
+                                <Check className="size-3.5" />
+                              )}
                               {member.status === "active" ? "Suspend" : "Reactivate"}
                             </Button>
                           </div>
@@ -459,7 +506,9 @@ export function EmployeesPage() {
       <section className="mt-5 rounded-lg border border-border bg-card">
         <div className="border-b border-border p-4 sm:px-5">
           <h2 className="text-sm font-semibold">Invitations</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Track pending invitations and revoke unused links.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Track pending invitations and revoke unused links.
+          </p>
         </div>
         {loading ? (
           <div className="p-6 text-sm text-muted-foreground">Loading invitations…</div>
@@ -468,16 +517,27 @@ export function EmployeesPage() {
         ) : (
           <div className="divide-y divide-border">
             {invitations.map((invitation) => (
-              <div key={invitation.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div
+                key={invitation.id}
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              >
                 <div>
                   <p className="text-xs font-semibold">{invitation.email}</p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    {roleLabels[invitation.role]} · {invitation.branch_name} · Expires {new Date(invitation.expires_at).toLocaleDateString()}
+                    {roleLabels[invitation.role]} · {invitation.branch_name} · Expires{" "}
+                    {new Date(invitation.expires_at).toLocaleDateString()}
                   </p>
-                  <p className="mt-1 text-[10px] capitalize text-muted-foreground">Status: {invitation.status}</p>
+                  <p className="mt-1 text-[10px] capitalize text-muted-foreground">
+                    Status: {invitation.status}
+                  </p>
                 </div>
                 {invitation.status === "pending" && (
-                  <Button variant="outline" size="sm" disabled={saving} onClick={() => void revokeInvitation(invitation)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => void revokeInvitation(invitation)}
+                  >
                     Revoke invitation
                   </Button>
                 )}
@@ -494,7 +554,8 @@ export function EmployeesPage() {
         <div>
           <p className="text-xs font-semibold">Role-based access is enforced by the API</p>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Owners control administrators. Administrators manage branch managers and staff. Branch assignments are checked server-side.
+            Owners control administrators. Administrators manage branch managers and staff. Branch
+            assignments are checked server-side.
           </p>
         </div>
       </div>
@@ -510,7 +571,13 @@ export function EmployeesPage() {
           <form onSubmit={inviteEmployee} className="space-y-4">
             <label className="block space-y-1.5 text-xs font-medium">
               Email address
-              <Input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@business.com" />
+              <Input
+                required
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="name@business.com"
+              />
             </label>
             <label className="block space-y-1.5 text-xs font-medium">
               Role
@@ -519,22 +586,40 @@ export function EmployeesPage() {
                 onChange={(event) => setInviteRole(event.target.value as TeamRole)}
                 className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
               >
-                {roleOptions.filter((option) => option.value !== "admin" || canManageAdmins).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {roleOptions
+                  .filter((option) => option.value !== "admin" || canManageAdmins)
+                  .map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
               </select>
             </label>
             {inviteRole !== "admin" && (
               <label className="block space-y-1.5 text-xs font-medium">
                 Branch
-                <select required value={inviteBranch} onChange={(event) => setInviteBranch(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
+                <select
+                  required
+                  value={inviteBranch}
+                  onChange={(event) => setInviteBranch(event.target.value)}
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                >
                   <option value="">Select a branch</option>
-                  {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                  {branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setInviteOpen(false)}>
+                Cancel
+              </Button>
               <Button type="submit" disabled={saving || !business}>
-                <MailPlus className="size-4" /> {saving ? "Creating invitation…" : "Create invitation link"}
+                <MailPlus className="size-4" />{" "}
+                {saving ? "Creating invitation…" : "Create invitation link"}
               </Button>
             </DialogFooter>
           </form>
@@ -546,16 +631,27 @@ export function EmployeesPage() {
           <DialogHeader>
             <DialogTitle>Edit team access</DialogTitle>
             <DialogDescription>
-              Update the member's business role and branch assignments. Changes take effect immediately.
+              Update the member's business role and branch assignments. Changes take effect
+              immediately.
             </DialogDescription>
           </DialogHeader>
           {editingMember && (
             <form onSubmit={saveMemberAccess} className="space-y-4">
-              <p className="text-xs text-muted-foreground">{editingMember.full_name || editingMember.email}</p>
+              <p className="text-xs text-muted-foreground">
+                {editingMember.full_name || editingMember.email}
+              </p>
               <label className="block space-y-1.5 text-xs font-medium">
                 Role
-                <select value={editRole} onChange={(event) => setEditRole(event.target.value as TeamRole)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
-                  {roleOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                <select
+                  value={editRole}
+                  onChange={(event) => setEditRole(event.target.value as TeamRole)}
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                >
+                  {roleOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               </label>
               {editRole !== "admin" && (
@@ -566,21 +662,31 @@ export function EmployeesPage() {
                       <input
                         type="checkbox"
                         checked={editBranchIds.includes(branch.id)}
-                        onChange={(event) => setEditBranchIds((current) =>
-                          event.target.checked
-                            ? [...current, branch.id]
-                            : current.filter((id) => id !== branch.id),
-                        )}
+                        onChange={(event) =>
+                          setEditBranchIds((current) =>
+                            event.target.checked
+                              ? [...current, branch.id]
+                              : current.filter((id) => id !== branch.id),
+                          )
+                        }
                       />
                       {branch.name}
                     </label>
                   ))}
                 </fieldset>
               )}
-              {editRole === "admin" && <p className="text-xs text-muted-foreground">Administrators have access to all branches.</p>}
+              {editRole === "admin" && (
+                <p className="text-xs text-muted-foreground">
+                  Administrators have access to all branches.
+                </p>
+              )}
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save access"}</Button>
+                <Button type="button" variant="outline" onClick={() => setEditOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving…" : "Save access"}
+                </Button>
               </DialogFooter>
             </form>
           )}
