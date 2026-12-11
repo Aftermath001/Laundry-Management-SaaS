@@ -167,6 +167,9 @@ export async function invitationRoutes(app: FastifyInstance) {
         request.log.info({ code: error.code }, "Invitation acceptance rejected.");
         return reply.code(400).send({ success: false, message: error.message || "Unable to accept invitation." });
       }
+      if (data?.error === "invitation_expired") {
+        return reply.code(400).send({ success: false, message: "Invitation has expired." });
+      }
       return { success: true, membership: data, message: "Invitation accepted successfully." };
     });
 }
