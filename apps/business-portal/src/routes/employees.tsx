@@ -104,7 +104,6 @@ export function EmployeesPage() {
       try {
         if (!business) {
           if (active) {
-            setBusiness(null);
             setMembers([]);
             setInvitations([]);
             setBranches([]);
