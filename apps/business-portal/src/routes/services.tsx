@@ -267,18 +267,13 @@ export function ServicesPage() {
   async function loadServices() {
     setLoading(true);
     try {
-      const businessResponse = await apiClient.get<BusinessResponse>("/v1/businesses");
-      const currentBusiness = businessResponse.businesses?.[0];
-
-      if (!currentBusiness) {
-        setBusiness(null);
+      if (!business) {
         setServices([]);
         return;
       }
 
-      setBusiness(currentBusiness);
       const response = await apiClient.get<ServicesResponse>(
-        `/v1/businesses/${currentBusiness.id}/services`,
+        `/v1/businesses/${business.id}/services`,
       );
       setServices(response.services ?? []);
     } catch (error) {
