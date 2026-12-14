@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/services/api-client";
 import { pageMetadata } from "@/lib/seo";
 import { toast } from "sonner";
+import { useWorkspace } from "@/contexts/workspace-context";
 
 type Business = {
   id: string;
@@ -263,7 +264,7 @@ const unitLabels: Record<ServiceUnit, string> = {
 };
 
 export function ServicesPage() {
-  const [business, setBusiness] = useState<Business | null>(null);
+  const { activeBusiness: business } = useWorkspace();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -299,7 +300,7 @@ export function ServicesPage() {
 
   useEffect(() => {
     void loadServices();
-  }, []);
+  }, [business?.id]);
 
   const filteredServices = useMemo(
     () =>
