@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
@@ -156,7 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     await navigate({ to: "/login" });
   }
 
-  const roleNavigation = navigation.filter((item) =>
+  const roleNavigation = useMemo(() => navigation.filter((item) =>
     role === "owner" || role === "admin"
       ? true
       : role === "manager"
@@ -167,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         : role === "staff"
           ? item.to === "/orders" || item.to === "/customers"
           : false,
-  );
+  ), [role]);
 
   const mobileNavigation = roleNavigation.slice(0, 5);
 
@@ -289,13 +289,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
               <div className="ml-auto flex items-center gap-2 sm:gap-3">
                 {businesses.length > 1 && (
-                  <label className="hidden sm:block">
+                  <label className="block min-w-0">
                     <span className="sr-only">Active business workspace</span>
                     <select
                       aria-label="Active business workspace"
                       value={activeBusinessId ?? ""}
                       onChange={(event) => selectBusiness(event.target.value)}
-                      className="h-9 max-w-52 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring"
+                      className="h-9 max-w-32 rounded-md border border-input bg-background px-2 text-[11px] font-medium text-foreground outline-none focus:ring-2 focus:ring-ring sm:max-w-52 sm:px-2.5 sm:text-xs"
                     >
                       {businesses.map((business) => (
                         <option key={business.id} value={business.id}>
