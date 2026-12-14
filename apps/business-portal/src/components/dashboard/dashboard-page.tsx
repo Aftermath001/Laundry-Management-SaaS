@@ -36,12 +36,14 @@ export function DashboardPage() {
   const [dashboard, setDashboard] = useState<{
     order_counts: {
       total: number;
+      month: number;
       active: number;
       pending: number;
       processing: number;
       ready: number;
     };
     revenue: { today: number; month: number; trend: Record<string, number> };
+    comparisons: { revenue_month_percent: number | null; orders_month_percent: number | null };
     branches: {
       active: number;
       total: number;
@@ -153,19 +155,31 @@ export function DashboardPage() {
                 ? "Unavailable"
                 : "Loading…"
           }
-          note="Revenue collected this month"
+          change={
+            dashboard?.comparisons.revenue_month_percent == null
+              ? undefined
+              : `${dashboard.comparisons.revenue_month_percent > 0 ? "+" : ""}${dashboard.comparisons.revenue_month_percent}%`
+          }
+          positive={(dashboard?.comparisons.revenue_month_percent ?? 0) >= 0}
+          note={dashboard?.comparisons.revenue_month_percent == null ? "No previous-month baseline" : "vs. last month"}
           icon={Wallet}
         />
         <MetricCard
-          label="Total orders"
+          label="Orders this month"
           value={
             dashboard
-              ? dashboard.order_counts.total.toLocaleString()
+              ? dashboard.order_counts.month.toLocaleString()
               : dashboardError
                 ? "Unavailable"
                 : "Loading…"
           }
-          note="All recorded orders"
+          change={
+            dashboard?.comparisons.orders_month_percent == null
+              ? undefined
+              : `${dashboard.comparisons.orders_month_percent > 0 ? "+" : ""}${dashboard.comparisons.orders_month_percent}%`
+          }
+          positive={(dashboard?.comparisons.orders_month_percent ?? 0) >= 0}
+          note={dashboard?.comparisons.orders_month_percent == null ? "No previous-month baseline" : "vs. last month"}
           icon={Shirt}
         />
         <MetricCard
