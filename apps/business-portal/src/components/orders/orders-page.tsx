@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { apiClient } from "@/services/api-client";
 import { formatKES } from "@/data/demo-data";
 import { toast } from "sonner";
+import { useWorkspace } from "@/contexts/workspace-context";
 
 type ApiStatus = "pending" | "processing" | "ready" | "collected" | "delivered" | "cancelled";
 
@@ -158,7 +159,7 @@ const initials = (name: string) =>
     .join("");
 
 export function OrdersPage() {
-  const [business, setBusiness] = useState<Business | null>(null);
+  const { activeBusiness: business } = useWorkspace();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -195,24 +196,18 @@ export function OrdersPage() {
     setLoading(true);
 
     try {
-      const businessResponse = await apiClient.get<BusinessResponse>("/v1/businesses");
-      const currentBusiness = businessResponse.businesses?.[0];
-
-      if (!currentBusiness) {
-        setBusiness(null);
+      if (!business) {
         setBranches([]);
         setServices([]);
         setOrders([]);
         return;
       }
 
-      setBusiness(currentBusiness);
-
       const [branchResponse, serviceResponse, orderResponse] = await Promise.all([
-        apiClient.get<BranchesResponse>(`/v1/businesses/${currentBusiness.id}/branches`),
-        apiClient.get<ServicesResponse>(`/v1/businesses/${currentBusiness.id}/services`),
+        apiClient.get<BranchesResponse>(`/v1/businesses/${business.id}/branches`),
+        apiClient.get<ServicesResponse>(`/v1/businesses/${business.id}/services`),
         apiClient.get<OrdersResponse>(
-          `/v1/businesses/${currentBusiness.id}/orders?page=1&limit=100`,
+          `/v1/businesses/${business.id}/orders?page=1&limit=100`,
         ),
       ]);
 
@@ -245,7 +240,7 @@ export function OrdersPage() {
 
   useEffect(() => {
     void loadOrders();
-  }, []);
+  }, [business?.id]);
 
   const filtered = useMemo(
     () =>
