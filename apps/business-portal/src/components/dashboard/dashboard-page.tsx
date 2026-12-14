@@ -172,7 +172,7 @@ export function DashboardPage() {
           label="Pending orders"
           value={
             dashboard
-              ? dashboard.order_counts.active.toLocaleString()
+              ? dashboard.order_counts.pending.toLocaleString()
               : dashboardError
                 ? "Unavailable"
                 : "Loading…"
@@ -275,14 +275,7 @@ export function DashboardPage() {
         </section>
 
         <section className="rounded-lg border border-border bg-card p-4 shadow-[0_1px_2px_0_var(--color-border)] sm:p-5">
-          <SectionTitle
-            title="Order activity"
-            action={
-              <button type="button" className="text-xs font-medium text-primary hover:underline">
-                This week <span aria-hidden>⌄</span>
-              </button>
-            }
-          />
+          <SectionTitle title="Order activity" />
           <p className="-mt-2 text-xs text-muted-foreground">Live orders by status</p>
           <div className="mt-6 space-y-5">
             {[
