@@ -28,11 +28,6 @@ import { pageMetadata } from "@/lib/seo";
 import { toast } from "sonner";
 import { useWorkspace } from "@/contexts/workspace-context";
 
-type Business = {
-  id: string;
-  name: string;
-};
-
 type Branch = {
   id: string;
   business_id: string;
@@ -45,11 +40,6 @@ type Branch = {
   status: "active" | "inactive";
   created_at: string;
   updated_at: string;
-};
-
-type BusinessResponse = {
-  success: boolean;
-  businesses: Business[];
 };
 
 type BranchesResponse = {
