@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { apiClient } from "@/services/api-client";
 import { pageMetadata } from "@/lib/seo";
 import { toast } from "sonner";
+import { useWorkspace } from "@/contexts/workspace-context";
 
 type Business = {
   id: string;
@@ -78,7 +79,7 @@ const emptyForm: BranchForm = {
 };
 
 export function BranchesPage() {
-  const [business, setBusiness] = useState<Business | null>(null);
+  const { activeBusiness: business } = useWorkspace();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -92,20 +93,13 @@ export function BranchesPage() {
     setLoading(true);
 
     try {
-      const businessResponse = await apiClient.get<BusinessResponse>("/v1/businesses");
-
-      const currentBusiness = businessResponse.businesses?.[0];
-
-      if (!currentBusiness) {
-        setBusiness(null);
+      if (!business) {
         setBranches([]);
         return;
       }
 
-      setBusiness(currentBusiness);
-
       const branchResponse = await apiClient.get<BranchesResponse>(
-        `/v1/businesses/${currentBusiness.id}/branches`,
+        `/v1/businesses/${business.id}/branches`,
       );
 
       setBranches(branchResponse.branches ?? []);
@@ -118,7 +112,7 @@ export function BranchesPage() {
 
   useEffect(() => {
     void loadBranches();
-  }, []);
+  }, [business?.id]);
 
   const filtered = useMemo(
     () =>
