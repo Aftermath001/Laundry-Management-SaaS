@@ -19,11 +19,6 @@ import { pageMetadata } from "@/lib/seo";
 import { toast } from "sonner";
 import { useWorkspace } from "@/contexts/workspace-context";
 
-type Business = {
-  id: string;
-  name: string;
-};
-
 type ServiceUnit = "item" | "kg" | "load" | "pair" | "set" | "seat" | "sq_ft";
 
 type Service = {
@@ -48,11 +43,6 @@ type ServiceResponse = {
   success: boolean;
   message: string;
   service: Service;
-};
-
-type BusinessResponse = {
-  success: boolean;
-  businesses: Business[];
 };
 
 type ServiceForm = {
