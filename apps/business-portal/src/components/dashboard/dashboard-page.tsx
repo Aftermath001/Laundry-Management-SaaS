@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   Activity,
   ArrowRight,
-  ArrowUpRight,
   ClipboardList,
   Droplets,
   MapPin,
@@ -27,8 +26,10 @@ import { AvatarInitials, MetricCard, PageHeading, SectionTitle } from "@/compone
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/services/api-client";
 import { formatKES } from "@/data/demo-data";
+import { useWorkspace } from "@/contexts/workspace-context";
 
 export function DashboardPage() {
+  const { activeBusiness } = useWorkspace();
   const [userName, setUserName] = useState("there");
   const [greeting, setGreeting] = useState("Hello");
   const [today, setToday] = useState("");
@@ -76,26 +77,47 @@ export function DashboardPage() {
         year: "numeric",
       }),
     );
+    let active = true;
     apiClient
-      .get<{
-        user: { full_name: string | null };
-        authorization: { memberships: Array<{ business_id: string; role: string }> };
-      }>("/v1/auth/me")
-      .then(async (identity) => {
-        setUserName(identity.user.full_name?.trim() || "there");
-        const membership = identity.authorization.memberships.find(
-          (item) => item.role === "admin" || item.role === "owner",
-        );
-        if (!membership) return;
-        const response = await apiClient.get<{ dashboard: NonNullable<typeof dashboard> }>(
-          `/v1/businesses/${membership.business_id}/dashboard`,
-        );
-        setDashboard(response.dashboard);
+      .get<{ user: { full_name: string | null } }>("/v1/auth/me")
+      .then((identity) => {
+        if (active) setUserName(identity.user.full_name?.trim() || "there");
       })
-      .catch((error) =>
-        setDashboardError(error instanceof Error ? error.message : "Dashboard data unavailable."),
-      );
+      .catch((error) => {
+        if (active) {
+          setDashboardError(
+            error instanceof Error ? error.message : "Dashboard data unavailable.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setDashboard(null);
+    setDashboardError("");
+    if (!activeBusiness) return;
+    apiClient
+      .get<{ dashboard: NonNullable<typeof dashboard> }>(
+        `/v1/businesses/${activeBusiness.id}/dashboard`,
+      )
+      .then((response) => {
+        if (active) setDashboard(response.dashboard);
+      })
+      .catch((error) => {
+        if (active) {
+          setDashboardError(
+            error instanceof Error ? error.message : "Dashboard data unavailable.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeBusiness?.id]);
 
   return (
     <AppShell>
@@ -131,8 +153,7 @@ export function DashboardPage() {
                 ? "Unavailable"
                 : "Loading…"
           }
-          change="12.8%"
-          note="vs. last month"
+          note="Revenue collected this month"
           icon={Wallet}
         />
         <MetricCard
@@ -144,8 +165,7 @@ export function DashboardPage() {
                 ? "Unavailable"
                 : "Loading…"
           }
-          change="8.2%"
-          note="vs. last month"
+          note="All recorded orders"
           icon={Shirt}
         />
         <MetricCard
@@ -157,8 +177,6 @@ export function DashboardPage() {
                 ? "Unavailable"
                 : "Loading…"
           }
-          change="4.6%"
-          positive={false}
           note={
             dashboard ? `${dashboard.order_counts.ready} ready for collection` : "Live order data"
           }
@@ -173,7 +191,6 @@ export function DashboardPage() {
                 ? "Unavailable"
                 : "Loading…"
           }
-          change="1 new"
           note={dashboard ? `${dashboard.branches.total} registered branches` : "Live branch data"}
           icon={Store}
         />
@@ -183,18 +200,10 @@ export function DashboardPage() {
         <section className="rounded-lg border border-border bg-card p-4 shadow-[0_1px_2px_0_var(--color-border)] sm:p-5">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <SectionTitle title="Revenue collected today" />
-              <p className="-mt-3 text-xs text-muted-foreground">Revenue collected today</p>
+              <SectionTitle title="Revenue trend" />
+              <p className="-mt-3 text-xs text-muted-foreground">Payments collected over the last seven days</p>
             </div>
-            <select
-              aria-label="Revenue period"
-              defaultValue="This week"
-              className="h-8 rounded-md border border-input bg-card px-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option>This week</option>
-              <option>This month</option>
-              <option>This year</option>
-            </select>
+            <span className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground">Last 7 days</span>
           </div>
           <div className="mb-1 flex items-baseline gap-2">
             <span className="text-2xl font-semibold tracking-tight">
@@ -204,10 +213,7 @@ export function DashboardPage() {
                   ? "Unavailable"
                   : "Loading…"}
             </span>
-            <span className="inline-flex items-center text-[11px] font-semibold text-success">
-              <ArrowUpRight className="size-3" />
-              14.2%
-            </span>
+
           </div>
           <div className="h-[220px] w-full pt-3">
             <ResponsiveContainer width="100%" height="100%">
@@ -263,8 +269,7 @@ export function DashboardPage() {
               Revenue
             </span>
             <span>
-              Collected this week{" "}
-              <strong className="ml-1 font-semibold text-foreground">+14.2%</strong>
+              Daily collections
             </span>
           </div>
         </section>
@@ -316,8 +321,8 @@ export function DashboardPage() {
           </div>
           <div className="mt-7 grid grid-cols-2 gap-3 border-t border-border pt-4">
             <div>
-              <p className="text-[11px] text-muted-foreground">Completed this week</p>
-              <p className="mt-1 text-lg font-semibold">{dashboard?.order_counts.total ?? "—"}</p>
+              <p className="text-[11px] text-muted-foreground">Active orders</p>
+              <p className="mt-1 text-lg font-semibold">{dashboard?.order_counts.active ?? "—"}</p>
             </div>
             <div>
               <p className="text-[11px] text-muted-foreground">On-time delivery</p>
