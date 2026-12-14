@@ -26,9 +26,8 @@ import {
 import { apiClient } from "@/services/api-client";
 import { formatKES } from "@/data/demo-data";
 import { toast } from "sonner";
+import { useWorkspace } from "@/contexts/workspace-context";
 
-type Role = "platform_admin" | "owner" | "admin" | "manager" | "staff" | "unassigned";
-type Business = { id: string; name: string };
 type Customer = {
   id: string;
   business_id: string;
@@ -57,8 +56,7 @@ const emptyForm: CustomerForm = { full_name: "", phone: "", email: "", notes: ""
 const money = (value: number) => formatKES(Number(value || 0));
 
 export function CustomersPage() {
-  const [business, setBusiness] = useState<Business | null>(null);
-  const [role, setRole] = useState<Role>("unassigned");
+  const { activeBusiness: business } = useWorkspace();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
@@ -73,19 +71,12 @@ export function CustomersPage() {
   const [editing, setEditing] = useState<Customer | null>(null);
   const [form, setForm] = useState<CustomerForm>(emptyForm);
 
-  const canManage = role === "owner" || role === "admin";
+  const canManage = business?.role === "owner" || business?.role === "admin";
 
   async function loadCustomers(search = appliedQuery, pageNumber = page) {
     setLoading(true);
     try {
-      const [businessResponse, identity] = await Promise.all([
-        apiClient.get<{ businesses: Business[] }>("/v1/businesses"),
-        apiClient.get<{ authorization: { primary_role: Role } }>("/v1/auth/me"),
-      ]);
-      const currentBusiness = businessResponse.businesses?.[0] ?? null;
-      setRole(identity.authorization.primary_role);
-      setBusiness(currentBusiness);
-      if (!currentBusiness) {
+      if (!business) {
         setCustomers([]);
         return;
       }
@@ -93,7 +84,7 @@ export function CustomersPage() {
       const response = await apiClient.get<{
         customers: Customer[];
         pagination: { page: number; total_pages: number };
-      }>(`/v1/businesses/${currentBusiness.id}/customers?page=${pageNumber}&limit=25${suffix}`);
+      }>(`/v1/businesses/${business.id}/customers?page=${pageNumber}&limit=25${suffix}`);
       setCustomers(response.customers ?? []);
       setPage(response.pagination?.page ?? pageNumber);
       setTotalPages(Math.max(response.pagination?.total_pages ?? 1, 1));
@@ -105,8 +96,9 @@ export function CustomersPage() {
   }
 
   useEffect(() => {
-    void loadCustomers("");
-  }, []);
+    setPage(1);
+    void loadCustomers("", 1);
+  }, [business?.id]);
 
   async function openCustomer(customer: Customer) {
     setSelected(customer);
