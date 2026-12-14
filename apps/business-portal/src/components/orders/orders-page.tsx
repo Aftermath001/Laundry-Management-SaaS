@@ -34,14 +34,6 @@ import { useWorkspace } from "@/contexts/workspace-context";
 
 type ApiStatus = "pending" | "processing" | "ready" | "collected" | "delivered" | "cancelled";
 
-type Business = {
-  id: string;
-  name: string;
-  phone?: string | null;
-  email?: string | null;
-  address?: string | null;
-};
-
 type Branch = {
   id: string;
   name: string;
@@ -87,7 +79,6 @@ type Order = {
   items: OrderItem[];
 };
 
-type BusinessResponse = { businesses: Business[] };
 type BranchesResponse = { branches: Branch[] };
 type ServicesResponse = { services: Service[] };
 
