@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { apiClient } from "@/services/api-client";
+import { useWorkspace } from "@/contexts/workspace-context";
 
 const navigation: {
   label: string;
@@ -40,7 +41,7 @@ const navigation: {
 ] as const;
 
 type AuthStatus = "checking" | "authenticated" | "unauthenticated" | "error";
-type PrimaryRole = "platform_admin" | "owner" | "admin" | "manager" | "staff" | "unassigned";
+
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (state) => state.location.pathname });
@@ -50,7 +51,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
   const [accountLabel, setAccountLabel] = useState("Account");
   const [authError, setAuthError] = useState("");
-  const [role, setRole] = useState<PrimaryRole>("unassigned");
+  const [platformAdmin, setPlatformAdmin] = useState(false);
+  const {
+    businesses,
+    activeBusiness,
+    activeBusinessId,
+    refreshWorkspaces,
+    selectBusiness,
+    clearWorkspaces,
+  } = useWorkspace();
+  const role = activeBusiness?.role ?? "unassigned";
 
   useEffect(() => {
     let active = true;
@@ -101,30 +111,33 @@ export function AppShell({ children }: { children: ReactNode }) {
     try {
       const identity = await apiClient.get<{
         user: { full_name: string | null };
-        authorization: { primary_role: PrimaryRole; requires_onboarding: boolean };
+        authorization: { is_platform_admin: boolean; requires_onboarding: boolean };
       }>("/v1/auth/me");
-      if (
-        identity.authorization.requires_onboarding ||
-        identity.authorization.primary_role === "unassigned"
-      ) {
+      if (identity.authorization.requires_onboarding) {
         setAuthStatus("authenticated");
         void navigate({ to: "/onboarding" });
         return;
       }
-      if (identity.authorization.primary_role === "platform_admin") {
+      if (identity.authorization.is_platform_admin) {
         const platformAdminUrl = import.meta.env["VITE_SUPER_ADMIN_URL"]?.replace(/\/$/, "");
         if (platformAdminUrl) {
           window.location.replace(platformAdminUrl);
           return;
         }
-        setRole("platform_admin");
+        setPlatformAdmin(true);
         setAuthStatus("authenticated");
         setAuthError(
           "Your platform administrator role is verified. Configure VITE_SUPER_ADMIN_URL to open the dedicated platform administration app.",
         );
         return;
       }
-      setRole(identity.authorization.primary_role);
+      const workspaces = await refreshWorkspaces();
+      if (workspaces.length === 0) {
+        setAuthStatus("authenticated");
+        void navigate({ to: "/onboarding" });
+        return;
+      }
+      setPlatformAdmin(false);
       setAccountLabel(
         identity.user.full_name ||
           (typeof metadata["full_name"] === "string" ? metadata["full_name"] : email) ||
@@ -138,6 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    clearWorkspaces();
     await getSupabaseBrowserClient().auth.signOut();
     await navigate({ to: "/login" });
   }
@@ -158,11 +172,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mobileNavigation = roleNavigation.slice(0, 5);
 
   useEffect(() => {
-    if (authStatus !== "authenticated" || role === "unassigned" || role === "platform_admin")
+    if (authStatus !== "authenticated" || role === "unassigned" || platformAdmin)
       return;
     if (!roleNavigation.some((item) => item.to === path))
       void navigate({ to: role === "staff" ? "/orders" : "/" });
-  }, [authStatus, role, path, navigate]);
+  }, [authStatus, role, platformAdmin, path, navigate, roleNavigation]);
 
   if (authStatus !== "authenticated") {
     return (
@@ -185,7 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {role === "platform_admin" && authError ? (
+      {platformAdmin && authError ? (
         <div className="flex min-h-screen items-center justify-center p-6 text-center">
           <div>
             <h1 className="text-lg font-semibold">Platform Admin</h1>
@@ -274,6 +288,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
               </div>
               <div className="ml-auto flex items-center gap-2 sm:gap-3">
+                {businesses.length > 1 && (
+                  <label className="hidden sm:block">
+                    <span className="sr-only">Active business workspace</span>
+                    <select
+                      aria-label="Active business workspace"
+                      value={activeBusinessId ?? ""}
+                      onChange={(event) => selectBusiness(event.target.value)}
+                      className="h-9 max-w-52 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring"
+                    >
+                      {businesses.map((business) => (
+                        <option key={business.id} value={business.id}>
+                          {business.name} · {business.role}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className="relative hidden w-56 lg:block">
                   <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <input
