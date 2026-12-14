@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const paramsSchema = z.object({ businessId: z.string().uuid() });
 
-function percentageChange(current: number, previous: number): number | null {
+export function percentageChange(current: number, previous: number): number | null {
   if (previous <= 0) return null;
   return Number((((current - previous) / previous) * 100).toFixed(1));
 }
