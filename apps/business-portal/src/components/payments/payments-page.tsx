@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input";
 import { apiClient } from "@/services/api-client";
 import { formatKES } from "@/data/demo-data";
 import { toast } from "sonner";
+import { useWorkspace } from "@/contexts/workspace-context";
 
-type Business = { id: string; name: string };
 type Branch = { id: string; name: string; status: "active" | "inactive" };
 type OrderStatus = "pending" | "processing" | "ready" | "collected" | "delivered" | "cancelled";
 type OutstandingOrder = {
@@ -67,7 +67,7 @@ const dateTime = (value: string) =>
   );
 
 export function PaymentsPage() {
-  const [business, setBusiness] = useState<Business | null>(null);
+  const { activeBusiness: business } = useWorkspace();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
@@ -84,23 +84,19 @@ export function PaymentsPage() {
   async function loadPayments() {
     setLoading(true);
     try {
-      const businessResponse = await apiClient.get<{ businesses: Business[] }>("/v1/businesses");
-      const currentBusiness = businessResponse.businesses?.[0];
-      if (!currentBusiness) {
-        setBusiness(null);
+      if (!business) {
         setBranches([]);
         setPayments([]);
         setSummary(null);
         return;
       }
-      setBusiness(currentBusiness);
       const [branchResponse, paymentResponse, summaryResponse] = await Promise.all([
-        apiClient.get<{ branches: Branch[] }>(`/v1/businesses/${currentBusiness.id}/branches`),
+        apiClient.get<{ branches: Branch[] }>(`/v1/businesses/${business.id}/branches`),
         apiClient.get<PaymentListResponse>(
-          `/v1/businesses/${currentBusiness.id}/payments?page=1&limit=100`,
+          `/v1/businesses/${business.id}/payments?page=1&limit=100`,
         ),
         apiClient.get<{ summary: PaymentSummary }>(
-          `/v1/businesses/${currentBusiness.id}/payments/summary`,
+          `/v1/businesses/${business.id}/payments/summary`,
         ),
       ]);
       setBranches(branchResponse.branches ?? []);
@@ -115,7 +111,7 @@ export function PaymentsPage() {
 
   useEffect(() => {
     void loadPayments();
-  }, []);
+  }, [business?.id]);
 
   const outstandingOrders = summary?.outstanding_orders ?? [];
   const totalCollected = Number(summary?.total_collected ?? 0);

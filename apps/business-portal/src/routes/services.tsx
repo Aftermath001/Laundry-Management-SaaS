@@ -17,11 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/services/api-client";
 import { pageMetadata } from "@/lib/seo";
 import { toast } from "sonner";
-
-type Business = {
-  id: string;
-  name: string;
-};
+import { useWorkspace } from "@/contexts/workspace-context";
 
 type ServiceUnit = "item" | "kg" | "load" | "pair" | "set" | "seat" | "sq_ft";
 
@@ -47,11 +43,6 @@ type ServiceResponse = {
   success: boolean;
   message: string;
   service: Service;
-};
-
-type BusinessResponse = {
-  success: boolean;
-  businesses: Business[];
 };
 
 type ServiceForm = {
@@ -263,7 +254,7 @@ const unitLabels: Record<ServiceUnit, string> = {
 };
 
 export function ServicesPage() {
-  const [business, setBusiness] = useState<Business | null>(null);
+  const { activeBusiness: business } = useWorkspace();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -276,18 +267,13 @@ export function ServicesPage() {
   async function loadServices() {
     setLoading(true);
     try {
-      const businessResponse = await apiClient.get<BusinessResponse>("/v1/businesses");
-      const currentBusiness = businessResponse.businesses?.[0];
-
-      if (!currentBusiness) {
-        setBusiness(null);
+      if (!business) {
         setServices([]);
         return;
       }
 
-      setBusiness(currentBusiness);
       const response = await apiClient.get<ServicesResponse>(
-        `/v1/businesses/${currentBusiness.id}/services`,
+        `/v1/businesses/${business.id}/services`,
       );
       setServices(response.services ?? []);
     } catch (error) {
@@ -299,7 +285,7 @@ export function ServicesPage() {
 
   useEffect(() => {
     void loadServices();
-  }, []);
+  }, [business?.id]);
 
   const filteredServices = useMemo(
     () =>

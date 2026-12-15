@@ -43,7 +43,7 @@ export function MetricCard({
 }: {
   label: string;
   value: string;
-  change: string;
+  change?: string;
   positive?: boolean;
   note: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -60,15 +60,17 @@ export function MetricCard({
         <span className="text-[25px] font-semibold tabular-nums tracking-tight text-foreground">
           {value}
         </span>
-        <span
-          className={cn(
-            "inline-flex items-center gap-0.5 text-[11px] font-semibold",
-            positive ? "text-success" : "text-destructive",
-          )}
-        >
-          {positive ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
-          {change}
-        </span>
+        {change && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-0.5 text-[11px] font-semibold",
+              positive ? "text-success" : "text-destructive",
+            )}
+          >
+            {positive ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
+            {change}
+          </span>
+        )}
       </div>
       <p className="mt-1 text-[11px] text-muted-foreground">{note}</p>
     </section>

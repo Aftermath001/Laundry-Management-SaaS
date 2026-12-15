@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { pageMetadata } from "@/lib/seo";
 import { apiClient } from "@/services/api-client";
 import { toast } from "sonner";
+import { useWorkspace } from "@/contexts/workspace-context";
 
 type Role = "owner" | "admin" | "manager" | "staff";
 type Branch = { id: string; name: string; code?: string | null; status?: "active" | "inactive" };
@@ -78,13 +79,13 @@ function initials(name: string) {
 }
 
 export function EmployeesPage() {
-  const [business, setBusiness] = useState<Business | null>(null);
+  const { activeBusiness: business } = useWorkspace();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [canManageAdmins, setCanManageAdmins] = useState(false);
+  const canManageAdmins = business?.role === "owner";
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -101,34 +102,27 @@ export function EmployeesPage() {
     async function loadTeam() {
       setLoading(true);
       try {
-        const businessResponse = await apiClient.get<{ businesses: Business[] }>("/v1/businesses");
-        const currentBusiness = businessResponse.businesses?.[0];
-        if (!currentBusiness) {
+        if (!business) {
           if (active) {
-            setBusiness(null);
             setMembers([]);
             setInvitations([]);
             setBranches([]);
           }
           return;
         }
-        const [teamResponse, invitationResponse, branchResponse, identityResponse] =
-          await Promise.all([
+        const [teamResponse, invitationResponse, branchResponse] = await Promise.all([
             apiClient.get<{ members: TeamMember[] }>(
-              `/v1/businesses/${currentBusiness.id}/team-members`,
+              `/v1/businesses/${business.id}/team-members`,
             ),
             apiClient.get<{ invitations: Invitation[] }>(
-              `/v1/businesses/${currentBusiness.id}/invitations`,
+              `/v1/businesses/${business.id}/invitations`,
             ),
-            apiClient.get<{ branches: Branch[] }>(`/v1/businesses/${currentBusiness.id}/branches`),
-            apiClient.get<{ authorization?: { primary_role?: string } }>("/v1/auth/me"),
+            apiClient.get<{ branches: Branch[] }>(`/v1/businesses/${business.id}/branches`),
           ]);
         if (!active) return;
-        setBusiness(currentBusiness);
         setMembers(teamResponse.members ?? []);
         setInvitations(invitationResponse.invitations ?? []);
         setBranches((branchResponse.branches ?? []).filter((branch) => branch.status === "active"));
-        setCanManageAdmins(identityResponse.authorization?.primary_role === "owner");
       } catch (error) {
         if (active) {
           toast.error(error instanceof Error ? error.message : "Unable to load team members.");
@@ -187,20 +181,28 @@ export function EmployeesPage() {
     try {
       const result = await apiClient.post<{
         invitation_url?: string;
+        invitation_token?: string;
         message: string;
       }>(`/v1/businesses/${business.id}/invitations`, {
         email: email.trim(),
         role: inviteRole,
         branch_id: inviteRole === "admin" ? null : inviteBranch,
       });
-      if (result.invitation_url) {
+
+      const invitationUrl =
+        result.invitation_url ??
+        (result.invitation_token
+          ? `${window.location.origin}/register?invite=${encodeURIComponent(result.invitation_token)}`
+          : undefined);
+
+      if (invitationUrl) {
         try {
-          await navigator.clipboard.writeText(result.invitation_url);
+          await navigator.clipboard.writeText(invitationUrl);
           toast.success("Invitation link created and copied. Send it to the team member.");
         } catch {
           window.prompt(
             "Copy this invitation link and send it to the team member:",
-            result.invitation_url,
+            invitationUrl,
           );
         }
       } else {

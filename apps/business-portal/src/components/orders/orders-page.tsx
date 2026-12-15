@@ -7,6 +7,7 @@ import {
   Download,
   Eye,
   Loader2,
+  MessageCircle,
   Plus,
   Printer,
   Search,
@@ -30,16 +31,10 @@ import { Input } from "@/components/ui/input";
 import { apiClient } from "@/services/api-client";
 import { formatKES } from "@/data/demo-data";
 import { toast } from "sonner";
+import { useWorkspace } from "@/contexts/workspace-context";
+import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
 
 type ApiStatus = "pending" | "processing" | "ready" | "collected" | "delivered" | "cancelled";
-
-type Business = {
-  id: string;
-  name: string;
-  phone?: string | null;
-  email?: string | null;
-  address?: string | null;
-};
 
 type Branch = {
   id: string;
@@ -86,7 +81,6 @@ type Order = {
   items: OrderItem[];
 };
 
-type BusinessResponse = { businesses: Business[] };
 type BranchesResponse = { branches: Branch[] };
 type ServicesResponse = { services: Service[] };
 
@@ -158,7 +152,7 @@ const initials = (name: string) =>
     .join("");
 
 export function OrdersPage() {
-  const [business, setBusiness] = useState<Business | null>(null);
+  const { activeBusiness: business } = useWorkspace();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -195,24 +189,18 @@ export function OrdersPage() {
     setLoading(true);
 
     try {
-      const businessResponse = await apiClient.get<BusinessResponse>("/v1/businesses");
-      const currentBusiness = businessResponse.businesses?.[0];
-
-      if (!currentBusiness) {
-        setBusiness(null);
+      if (!business) {
         setBranches([]);
         setServices([]);
         setOrders([]);
         return;
       }
 
-      setBusiness(currentBusiness);
-
       const [branchResponse, serviceResponse, orderResponse] = await Promise.all([
-        apiClient.get<BranchesResponse>(`/v1/businesses/${currentBusiness.id}/branches`),
-        apiClient.get<ServicesResponse>(`/v1/businesses/${currentBusiness.id}/services`),
+        apiClient.get<BranchesResponse>(`/v1/businesses/${business.id}/branches`),
+        apiClient.get<ServicesResponse>(`/v1/businesses/${business.id}/services`),
         apiClient.get<OrdersResponse>(
-          `/v1/businesses/${currentBusiness.id}/orders?page=1&limit=100`,
+          `/v1/businesses/${business.id}/orders?page=1&limit=100`,
         ),
       ]);
 
@@ -245,7 +233,7 @@ export function OrdersPage() {
 
   useEffect(() => {
     void loadOrders();
-  }, []);
+  }, [business?.id]);
 
   const filtered = useMemo(
     () =>
@@ -385,6 +373,23 @@ export function OrdersPage() {
     } finally {
       setUpdatingOrderId(null);
     }
+  }
+
+  function openWhatsAppUpdate(order: Order) {
+    const url = buildWhatsAppOrderUrl({
+      phone: order.customer_phone,
+      customerName: order.customer_name,
+      orderNumber: order.order_number,
+      businessName: business?.name ?? "LaundryFlow",
+      status: order.status,
+    });
+
+    if (!url) {
+      toast.error("This order does not have a valid WhatsApp phone number.");
+      return;
+    }
+
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   function openEditOrder(order: Order) {
@@ -1104,12 +1109,24 @@ export function OrdersPage() {
                 </footer>
               </section>
 
+              <p className="text-xs text-muted-foreground">
+                WhatsApp opens with a prepared status update. Review and send it manually, and
+                only contact customers who have agreed to receive WhatsApp messages.
+              </p>
+
               <DialogFooter className="sm:justify-between">
-                {!["collected", "delivered", "cancelled"].includes(detail.status) && (
-                  <Button variant="outline" onClick={() => openEditOrder(detail)}>
-                    <Pencil className="size-4" /> Edit order
+                <div className="flex flex-wrap gap-2">
+                  {!["collected", "delivered", "cancelled"].includes(detail.status) && (
+                    <Button variant="outline" onClick={() => openEditOrder(detail)}>
+                      <Pencil className="size-4" /> Edit order
+                    </Button>
+                  )}
+
+                  <Button variant="outline" onClick={() => openWhatsAppUpdate(detail)}>
+                    <MessageCircle className="size-4" />
+                    {detail.status === "ready" ? "Notify customer" : "WhatsApp update"}
                   </Button>
-                )}
+                </div>
 
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => window.print()}>
