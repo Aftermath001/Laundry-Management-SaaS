@@ -181,20 +181,28 @@ export function EmployeesPage() {
     try {
       const result = await apiClient.post<{
         invitation_url?: string;
+        invitation_token?: string;
         message: string;
       }>(`/v1/businesses/${business.id}/invitations`, {
         email: email.trim(),
         role: inviteRole,
         branch_id: inviteRole === "admin" ? null : inviteBranch,
       });
-      if (result.invitation_url) {
+
+      const invitationUrl =
+        result.invitation_url ??
+        (result.invitation_token
+          ? `${window.location.origin}/register?invite=${encodeURIComponent(result.invitation_token)}`
+          : undefined);
+
+      if (invitationUrl) {
         try {
-          await navigator.clipboard.writeText(result.invitation_url);
+          await navigator.clipboard.writeText(invitationUrl);
           toast.success("Invitation link created and copied. Send it to the team member.");
         } catch {
           window.prompt(
             "Copy this invitation link and send it to the team member:",
-            result.invitation_url,
+            invitationUrl,
           );
         }
       } else {
