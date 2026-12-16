@@ -21,14 +21,14 @@ Both RPCs require a Supabase service-role JWT. Never put the service-role key in
 
 Create a Header Auth credential named `LaundryFlow Supabase Service Role` with:
 
-- Header name: `apikey`
-- Value: the project's service-role secret key from Supabase Dashboard → Project Settings → API Keys.
+- Header name: `Authorization`
+- Value: `Bearer <service-role secret key>` from Supabase Dashboard → Project Settings → API Keys.
 
-For the RPC HTTP Request nodes, also send:
-- `Authorization: Bearer <same service-role secret>`
+In each Supabase RPC HTTP Request node, add these additional headers:
+- `apikey: <publishable key>` (the publishable key is safe for client-side use)
 - `Content-Type: application/json`
 
-Keep this credential only in n8n. Do not paste the key into workflow JSON, chat, Git, or the business portal.
+This keeps the privileged service-role key inside the encrypted n8n credential. Never paste it into workflow JSON, chat, Git, or the business portal. Do not use the service-role key as the `apikey` field in a workflow node.
 
 The existing `WAHA API` credential remains a separate Header Auth credential using `X-Api-Key`.
 
