@@ -53,3 +53,19 @@ The claim RPC uses row locks with `SKIP LOCKED` and a three-minute lease, so mul
 ## Current scope
 
 The outbox is live in the Supabase project. Customer-facing delivery/pickup selection and inbound WhatsApp replies are not implemented yet. Payment messages reflect completed payment records; automated M-Pesa STK Push/callback verification is not implemented yet.
+
+## Import the ready-made n8n workflow
+
+Import `infrastructure/automation/workflows/laundryflow-notification-worker.json` into the LaundryFlow n8n instance at `http://localhost:5679`.
+
+After import, open the credential selector on each HTTP Request node and select the saved credentials:
+- **Claim notification events**, **Acknowledge delivery**, and **Record delivery failure**: `LaundryFlow Supabase Service Role`.
+- **Send WhatsApp via WAHA**: `WAHA API`.
+
+If n8n does not automatically match credentials by name during import, select them manually in those nodes. The workflow JSON intentionally contains no privileged credential values.
+
+The workflow is imported inactive. Save it, execute it once manually to verify it runs without errors, then activate it. It polls every 10 seconds and claims at most 20 events per run. The customer phone number is normalized to Kenya's `254...` format before adding WAHA's `@c.us` suffix.
+
+The worker routes invalid/missing phone numbers and WAHA send errors to the failure acknowledgment RPC. Successful WAHA responses go to the success acknowledgment RPC. If an acknowledgment request itself fails, the database's three-minute claim lease allows the event to be reclaimed after expiry.
+
+**Demo test:** create a test laundry order using a customer phone number whose WhatsApp account you can access, then check the n8n execution and the WhatsApp message. A completed payment record and an order status change should produce their own messages. Do not create fake payment-completed records in a production business.
