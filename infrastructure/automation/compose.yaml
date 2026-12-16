@@ -1,0 +1,44 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: laundryflow-n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5679:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      GENERIC_TIMEZONE: Africa/Nairobi
+      TZ: Africa/Nairobi
+    volumes:
+      - laundryflow_n8n_data:/home/node/.n8n
+    networks:
+      - laundryflow-automation
+
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: laundryflow-waha
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      WHATSAPP_API_KEY: ${WAHA_API_KEY}
+      WAHA_DASHBOARD_ENABLED: "true"
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+    volumes:
+      - laundryflow_waha_data:/app/.sessions
+    networks:
+      - laundryflow-automation
+
+volumes:
+  laundryflow_n8n_data:
+  laundryflow_waha_data:
+
+networks:
+  laundryflow-automation:
+    driver: bridge
